@@ -1,6 +1,8 @@
 ---
 import Layout from '@/src/layouts/Layout.astro';
 import PublicShell from '@/src/components/PublicShell.astro';
+import LandingToolForm from '@/src/components/LandingTool.svelte';
+import { isLandingTool, toolLandings } from '@/lib/tool-landings';
 import { toolCatalog, type Tool } from '@/lib/config';
 import { toolMetadata, toolStructuredData, toolSeo } from '@/lib/seo';
 import { guides } from '@/lib/tool-guides';
@@ -18,6 +20,8 @@ const g = guides[tool as Tool];
 const detail = toolSeo[t.id];
 const meta = toolMetadata(tool as Tool);
 const schema = toolStructuredData(t.id as Tool);
+const landingId = isLandingTool(t.id) ? t.id : undefined;
+const landing = landingId ? toolLandings[landingId] : undefined;
 ---
 
 <Layout
@@ -35,7 +39,39 @@ const schema = toolStructuredData(t.id as Tool);
     </nav>
     <span class="step-tag">LESS OVERTHINKING. BETTER WORDS.</span>
     <h1>{detail.title}</h1>
-    <p>{g.use}</p>
+    <p>{landing?.intro || g.use}</p>
+    {landing && landingId ? (
+      <>
+        <LandingToolForm tool={landingId} client:load />
+        <noscript><p>Enable JavaScript to run the tool. You can still read all examples below.</p></noscript>
+        <section aria-labelledby="tool-examples-heading">
+          <h2 id="tool-examples-heading">{landingId === 'active-voice' ? 'Active and passive voice examples' : 'Before-and-after examples'}</h2>
+          <div class="landing-examples">
+            {landing.examples.map(example => (
+              <article class="guide-example">
+                <h3>{example.label}</h3>
+                <p><strong>Input:</strong> {example.input}</p>
+                <p><strong>{landingId === 'active-voice' ? 'Output' : 'Draft'}:</strong> {example.output}</p>
+                {landingId === 'active-voice' && example.label === 'Missing actor' && <p>The sentence stays as written until you know who approved the refund.</p>}
+              </article>
+            ))}
+          </div>
+        </section>
+        <section aria-label="Common questions">
+          {landing.answers.map(({ question, answer }) => (
+            <div>
+              <h2>{question}</h2>
+              <p>{answer}</p>
+            </div>
+          ))}
+        </section>
+        <nav class="landing-related" aria-label="Related tools">
+          <h2>Related tools</h2>
+          <ul>{landing.related.map(link => <li><a href={link.href}>{link.label}</a></li>)}</ul>
+          <a href="/tools">Browse all writing tools</a>
+        </nav>
+      </>
+    ) : (<>
     <a class="primary-button" href={`/?tool=${tool}`}>Open {t.name.toLowerCase()} →</a>
     <div class="guide-facts">
       <div>
@@ -85,6 +121,7 @@ const schema = toolStructuredData(t.id as Tool);
       delete an item. Drafts are sent to our AI provider to generate the result. Do not submit passwords or sensitive
       personal data.
     </p>
+    {['rewrite', 'shorten-text', 'fix-grammar'].includes(t.id) && <p>Only need to change the sentence voice? <a href="/tools/active-voice">Try the active and passive voice converter</a>.</p>}
     <h2>Explore the other tools</h2>
     <ul>
       {toolCatalog
@@ -95,5 +132,13 @@ const schema = toolStructuredData(t.id as Tool);
           </li>
         ))}
     </ul>
+    </>)}
   </main>
 </Layout>
+
+<style>
+  .landing-examples { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr)); gap:.8rem; }
+  .landing-examples article { margin:0; overflow-wrap:anywhere; }
+  .landing-examples h3 { margin-top:0; }
+  .landing-related a { color:var(--link-color); text-decoration:underline; text-underline-offset:.2em; }
+</style>

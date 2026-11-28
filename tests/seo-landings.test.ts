@@ -1,0 +1,98 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import { runInNewContext } from 'node:vm';
+import { app } from '../src/server/app';
+import { defaultBrief, inputLimit } from '../lib/config';
+import { landingToolIds, toolLandings } from '../lib/tool-landings';
+import { trackToolEvent } from '../src/lib/tool-analytics';
+
+Object.assign(process.env, { NODE_ENV: 'test' });
+process.env.DATABASE_PATH = ':memory:';
+process.env.SITE_URL = 'https://qtai.click';
+process.env.AI_PROVIDER = 'openai';
+process.env.AI_MODEL = 'test-only';
+process.env.OPENAI_API_KEY = 'test-only';
+
+test('all three landing tools use the same bounded generation API and both voice modes reach the provider', async (t) => {
+  const cases = [
+    ...toolLandings['active-voice'].examples.map(example => ({ tool: 'active-voice' as const, example })),
+    ...(['reply', 'polite-declines'] as const).map(tool => ({ tool, example: toolLandings[tool].examples[0] })),
+  ];
+  let call = 0;
+  t.mock.method(globalThis, 'fetch', async (url: RequestInfo | URL, init?: RequestInit) => {
+    assert.equal(url, 'https://api.openai.com/v1/chat/completions', 'Provider is entirely mocked');
+    const { tool, example } = cases[call++];
+    const body = JSON.parse(String(init?.body));
+    const brief = JSON.parse(body.messages[1].content).brief;
+    assert.equal(brief.idea, example.input);
+    assert.equal(brief.tool, tool);
+    if (tool === 'active-voice') {
+      assert.match(body.messages[0].content, example.direction === 'active-to-passive' ? /Convert active voice to passive voice/ : /Convert passive voice to active voice/);
+      assert.match(body.messages[0].content, /Do not invent a person or team/);
+    }
+    return Response.json({ choices: [{ message: { content: JSON.stringify({
+      results: [{ text: example.output, style: ['Clear'], confidence: 0.9, angle: 'Illustrative result' }],
+    }) } }] });
+  });
+  for (const [index, { tool, example }] of cases.entries()) {
+    assert(example.input.length <= inputLimit(tool, false));
+    const response = await app.request('https://qtai.click/api/generate', {
+      method: 'POST', headers: { Origin: 'https://qtai.click', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...defaultBrief(tool), idea: example.input, context: example.context, voiceDirection: example.direction }),
+    });
+    const body = await response.json();
+    assert.equal(response.status, 200, JSON.stringify(body.error || {}));
+    assert.equal(body.entry.results[0].text, example.output);
+    assert.equal(body.entry.brief.voiceDirection, example.direction);
+    assert.equal(body.remaining, 4 - index);
+  }
+  assert.equal(call, 5);
+  const limited = await app.request('https://qtai.click/api/generate', {
+    method: 'POST', headers: { Origin: 'https://qtai.click', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ...defaultBrief('reply'), idea: 'Please confirm.', voiceDirection: undefined }),
+  });
+  assert.equal(limited.status, 429);
+  assert.equal(call, 5);
+});
+
+test('analytics events require consent and only include fixed fields on eligible landing pages', () => {
+  const page = { location: { hostname: 'qtai.click', pathname: '/tools/reply' }, dataLayer: [] };
+  let optedIn = false;
+  let hasControl = true;
+  const emit = (event: string, tool: string) => runInNewContext(
+    '(' + trackToolEvent.toString() + ')(event, tool)',
+    { window: page, event, tool, isLandingTool: (id: string) => landingToolIds.some(tool => tool === id),
+      localStorage: { getItem: () => optedIn ? 'yes' : null }, document: { querySelector: () => hasControl ? {} : null } },
+  );
+  emit('qt_tool_result_copied', 'reply');
+  optedIn = true;
+  hasControl = false;
+  emit('qt_tool_result_copied', 'reply');
+  hasControl = true;
+  emit('qt_tool_result_copied', 'active-voice');
+  emit('arbitrary_event', 'reply');
+  assert.equal(page.dataLayer.length, 0);
+  emit('qt_tool_generation_completed', 'reply');
+  assert.equal(JSON.stringify(page.dataLayer), JSON.stringify([{ event: 'qt_tool_generation_completed', tool_id: 'reply', tool_surface: 'landing' }]));
+});
+
+test('published HTML has visible task forms and examples, self-canonicals, crawlable links and a sitemap entry', () => {
+  const read = (path: string) => readFileSync('dist/' + path, 'utf8');
+  for (const tool of landingToolIds) {
+    const path = '/tools/' + tool;
+    const html = read(path.slice(1) + '/index.html');
+    assert.match(html, /<title>[^<]+QuickieTime<\/title>/);
+    assert.equal((html.match(/<h1[\s>]/g) || []).length, 1);
+    assert(html.includes('rel="canonical" href="https://qtai.click' + path + '"'));
+    assert(html.includes('id="qt-landing-input"'));
+    assert(html.includes('id="try-tool"'));
+    assert(html.includes('id="tool-examples-heading"'));
+    assert(!html.includes('noindex'));
+    assert(read('sitemap.xml').includes('<loc>https://qtai.click' + path + '</loc>'));
+    assert(read('index.html').includes('href="' + path + '"'));
+    for (const { href } of toolLandings[tool].related) assert(html.includes('href="' + href + '"'));
+  }
+  assert(read('tools/active-voice/index.html').includes('value="active-to-passive"'));
+  assert(read('tools/rewrite/index.html').includes('Try the active and passive voice converter'));
+});

@@ -1,3 +1,4 @@
+import { voiceDirections } from './tool-landings';
 import { z } from "zod";
 
 export const tones = [
@@ -72,7 +73,7 @@ export const toolCatalog: ToolMeta[] = [
   { id: 'headlines', name: 'Headline & Subject Lines', category: 'Writing & Editing', description: 'Concise headline and email subject alternatives with high curiosity.', example: 'A newsletter about simple ways to speed up a WordPress website.' },
   { id: 'social', name: 'Social Caption Writer', category: 'Writing & Editing', description: 'Turn an idea into an engaging post with hooks and relevant hashtags.', example: 'We just launched a midnight coffee delivery service for students. Announce the launch with a playful call to action.' },
   { id: 'rewrite', name: 'Paragraph Rewriter', category: 'Writing & Editing', description: 'Turn rough paragraphs into clear, polished, and natural copy.', example: 'We are making changes to our hosting plans. Existing customers keep their current price until renewal. Help us explain this clearly.' },
-  { id: 'active-voice', name: 'Remove Passive Voice', category: 'Writing & Editing', description: 'Convert passive sentences into active, energetic phrasing.', example: 'A decision was made by our leadership team that the legacy server infrastructure would be deprecated.' },
+  { id: 'active-voice', name: 'Active and Passive Voice Converter', category: 'Writing & Editing', description: 'Convert between active and passive voice on the dedicated tool page.', example: 'A decision was made by our leadership team that the legacy server infrastructure would be deprecated.' },
   { id: 'translate-snippet', name: 'Snippet Translator', category: 'Writing & Editing', description: 'Translate a sentence or short paragraph into another language naturally.', example: 'Translate to Spanish: We are thrilled to welcome you to our community. If you have any questions, our team is here 24/7.' },
 
   // Summarization
@@ -146,6 +147,7 @@ export const inputSchema = z.object({
   purpose: z.string().trim().max(150).default(''),
   channel: z.enum(['general', 'email', 'support', 'chat', 'instagram', 'linkedin', 'x', 'headline', 'subject']).default('general'),
   structure: z.enum(['paragraph', 'bullets']).default('paragraph'),
+  voiceDirection: z.enum(voiceDirections).optional(),
   rewriteSize: z.enum(['shorter', 'similar', 'longer']).default('similar'),
   hashtags: z.boolean().default(false),
   parentId: z.string().uuid().optional(),

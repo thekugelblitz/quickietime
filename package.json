@@ -13,7 +13,8 @@
     "typecheck": "tsc --noEmit",
     "test": "node tests/run.mjs",
     "test:smoke": "node tests/smoke.mjs",
-    "backup": "node scripts/backup.mjs"
+    "backup": "node scripts/backup.mjs",
+    "test:seo": "esbuild tests/seo-landings.test.ts --bundle --packages=external --platform=node --format=esm --outfile=.test-output/seo-landings.test.mjs && node --test .test-output/seo-landings.test.mjs"
   },
   "dependencies": {
     "@astrojs/svelte": "^9.0.1",

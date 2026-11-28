@@ -61,10 +61,10 @@ export const toolSeo: Record<Tool, { title: string; description: string; limit: 
     bestFor: 'Announcements, product copy, and emails'
   },
   'active-voice': {
-    title: 'Free AI Active Voice Converter',
-    description: 'Convert passive voice sentences into direct, energized, and clear active phrasing.',
-    limit: 'Up to 300 guest / 700 signed-in words',
-    input: 'Paste sentences with passive construction',
+    title: 'Free Active and Passive Voice Converter',
+    description: 'Convert passive voice to active voice or switch active to passive. Paste a sentence, choose a direction, and edit or copy the result. Free daily credits.',
+    limit: '300 guest / 500 signed-in input characters',
+    input: 'Paste a sentence or short paragraph',
     bestFor: 'Reports, technical writing, and business memos'
   },
   'translate-snippet': {
@@ -265,8 +265,8 @@ export const toolSeo: Record<Tool, { title: string; description: string; limit: 
 
   // Professional Productivity & Organization
   'polite-declines': {
-    title: 'Free AI Polite Decline & Refusal Generator',
-    description: 'Draft gracious, firm, and professional messages declining requests without burning bridges.',
+    title: 'Polite Decline Generator: Say No Professionally',
+    description: 'Write a polite decline for a meeting, extra work, or a discount request. Choose a tone, try an example, and copy your reply. Free daily credits.',
     limit: '1 polite refusal draft',
     input: 'Describe request or invitation to decline',
     bestFor: 'Scope creep, speaking invites, and meeting declines'
@@ -307,9 +307,9 @@ export const toolSeo: Record<Tool, { title: string; description: string; limit: 
     bestFor: 'Daily task management, sprint planning, and inbox triage'
   },
   reply: {
-    title: 'Free AI Email & Customer Reply Writer',
-    description: 'Draft empathetic, human customer support responses and professional follow-up nudges.',
-    limit: 'Up to 300 guest / 700 signed-in words',
+    title: 'Free AI Email Reply Generator',
+    description: 'Paste an email, support ticket, or chat message. Add what you want to say, pick a tone, and draft a reply you can edit and copy. Free daily credits.',
+    limit: '800 guest / 1,500 signed-in input characters',
     input: 'Paste received message and verified facts',
     bestFor: 'Customer support, follow-ups, and email outreach'
   },
