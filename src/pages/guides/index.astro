@@ -1,6 +1,7 @@
 ---
 import PublicPage from '@/src/components/PublicPage.astro';
 import { articles } from '@/lib/content';
+import { englishPractice } from '@/lib/english-practice';
 ---
 
 <PublicPage
@@ -12,6 +13,12 @@ import { articles } from '@/lib/content';
   metaDescription="Learn how to write taglines, rewrite accurately, summarize notes, draft customer replies and format text for Markdown or WhatsApp."
 >
   <div class="public-card-grid">
+    <article class="public-card">
+      <span class="category-pill">English practice</span>
+      <h2><a href={englishPractice.path}>{englishPractice.title}</a></h2>
+      <p>{englishPractice.description}</p>
+      <a class="text-link" href={englishPractice.path}>Try the exercises →</a>
+    </article>
     {articles.map((a) => (
       <article class="public-card">
         <span class="category-pill">{a.category}</span>

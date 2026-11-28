@@ -3,12 +3,14 @@ import { siteUrl } from '@/lib/site';
 import { toolCatalog } from '@/lib/config';
 import { articles, useCases } from '@/lib/content';
 import { publicPages } from '@/lib/public-pages';
+import { englishPractice } from '@/lib/english-practice';
 
 export const GET: APIRoute = async () => {
   const paths = [
     '',
     '/tools',
     '/guides',
+    englishPractice.path,
     '/use-cases',
     ...Object.keys(publicPages).map((s) => '/' + s),
     ...toolCatalog.map((t) => '/tools/' + t.id),

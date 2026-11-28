@@ -2,6 +2,7 @@ import type { APIRoute } from 'astro';
 import { siteUrl } from '@/lib/site';
 import { toolCatalog } from '@/lib/config';
 import { articles, useCases } from '@/lib/content';
+import { englishPractice } from '@/lib/english-practice';
 
 export const GET: APIRoute = async () => {
   const text = `# QuickieTime
@@ -12,6 +13,7 @@ export const GET: APIRoute = async () => {
 ${toolCatalog.map((t) => `- [${t.name}](${siteUrl}/tools/${t.id}): ${t.description}`).join('\n')}
 
 ## Writing guides
+- [${englishPractice.title}](${siteUrl}${englishPractice.path}): ${englishPractice.description}
 ${articles.map((a) => `- [${a.title}](${siteUrl}/guides/${a.slug}): ${a.description}`).join('\n')}
 
 ## Workflows

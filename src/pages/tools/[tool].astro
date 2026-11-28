@@ -6,6 +6,7 @@ import { isLandingTool, toolLandings } from '@/lib/tool-landings';
 import { toolCatalog, type Tool } from '@/lib/config';
 import { toolMetadata, toolStructuredData, toolSeo } from '@/lib/seo';
 import { guides } from '@/lib/tool-guides';
+import { englishPractice } from '@/lib/english-practice';
 
 export function getStaticPaths() {
   return toolCatalog.map((t) => ({
@@ -68,6 +69,7 @@ const landing = landingId ? toolLandings[landingId] : undefined;
         <nav class="landing-related" aria-label="Related tools">
           <h2>Related tools</h2>
           <ul>{landing.related.map(link => <li><a href={link.href}>{link.label}</a></li>)}</ul>
+          {landingId === 'active-voice' && <p>Practicing for class? <a href={englishPractice.path}>Try the active and passive voice exercises</a>.</p>}
           <a href="/tools">Browse all writing tools</a>
         </nav>
       </>

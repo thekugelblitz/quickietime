@@ -10,6 +10,7 @@ interface Props {
   schema?: any;
   showFooter?: boolean;
   robots?: string;
+  allowAnalytics?: boolean;
 }
 
 const {
@@ -18,10 +19,11 @@ const {
   path = '/',
   schema,
   showFooter = true,
+  allowAnalytics = true,
   robots = process.env.SITE_INDEXABLE !== 'false' && !siteUrl.includes('localhost') ? 'index, follow, max-image-preview:large, max-snippet:-1' : 'noindex, nofollow',
 } = Astro.props;
 
-const analyticsAllowed = new URL(siteUrl).hostname === 'qtai.click' && robots.startsWith('index,') && !/^\/(?:auth|account|dashboard|bhai|billing|checkout)(?:\/|$)/.test(path);
+const analyticsAllowed = allowAnalytics && new URL(siteUrl).hostname === 'qtai.click' && robots.startsWith('index,') && !/^\/(?:auth|account|dashboard|bhai|billing|checkout)(?:\/|$)/.test(path);
 const canonicalUrl = `${siteUrl}${path === '/' ? '' : path}`;
 const pageTitle = title.includes('QuickieTime') ? title : `${title} — QuickieTime`;
 

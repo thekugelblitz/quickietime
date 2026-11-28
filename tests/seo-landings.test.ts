@@ -6,6 +6,7 @@ import { app } from '../src/server/app';
 import { defaultBrief, inputLimit } from '../lib/config';
 import { landingToolIds, toolLandings } from '../lib/tool-landings';
 import { trackToolEvent } from '../src/lib/tool-analytics';
+import { englishPractice, voiceRounds } from '../lib/english-practice';
 
 Object.assign(process.env, { NODE_ENV: 'test' });
 process.env.DATABASE_PATH = ':memory:';
@@ -95,4 +96,30 @@ test('published HTML has visible task forms and examples, self-canonicals, crawl
   }
   assert(read('tools/active-voice/index.html').includes('value="active-to-passive"'));
   assert(read('tools/rewrite/index.html').includes('Try the active and passive voice converter'));
+});
+
+test('English homework practice ships with a complete no-login exercise and no analytics loader', () => {
+  const path = englishPractice.path;
+  const html = readFileSync('dist' + path + '/index.html', 'utf8');
+  const questions = voiceRounds.flatMap(round => [...round.questions]);
+  assert.equal(questions.length, 8);
+  assert.match(html, /<title>English Homework Help: Active and Passive Voice Practice — QuickieTime<\/title>/);
+  assert(html.includes('rel="canonical" href="https://qtai.click' + path + '"'));
+  assert(!html.includes('noindex'));
+  assert.doesNotMatch(html, /data-analytics-preference|googletagmanager\.com|<form[\s>]/);
+  assert.equal((html.match(/<details data-hint/g) || []).length, questions.length);
+  const cards = Array.from(html.matchAll(/<fieldset data-question data-answer="(\d+)"[^>]*>([\s\S]*?)<\/fieldset>/g));
+  assert.equal(cards.length, questions.length);
+  for (const [index, [, answer, card]] of cards.entries()) {
+    assert.equal(Number(answer), questions[index].answer);
+    assert(card.includes(`name="voice-question-${index + 1}" value="${answer}"`));
+    assert(card.includes('Answer and explanation'));
+  }
+  assert(html.includes('href="/tools/active-voice#try-tool"'));
+  for (const index of ['guides/index.html', 'tools/active-voice/index.html']) {
+    assert(readFileSync('dist/' + index, 'utf8').includes('href="' + path + '"'));
+  }
+  const sitemap = readFileSync('dist/sitemap.xml', 'utf8');
+  assert.equal(sitemap.split('<loc>https://qtai.click' + path + '</loc>').length - 1, 1);
+  assert(readFileSync('dist/llms.txt', 'utf8').includes('https://qtai.click' + path));
 });
