@@ -224,7 +224,7 @@ const isWide = ['examples', 'faq', 'how-it-works'].includes(page!);
         <h2>Payments and administration</h2>
         <p>Checkout is hosted by Stripe, PayPal or Razorpay. We store order references, purchase amounts, currencies, coupon claims and credit balances, but not your card or bank credentials. Authorized administrators can view saved generations for support and abuse review; these administrative views are audited. Operational metrics include generation counts, token usage or estimates, latency and calculated costs. Deleting an account removes saved writing and disconnects retained accounting records from the account.</p>
         <h2>Cookies, analytics and sharing</h2>
-        <p>The application uses a necessary session cookie and local preferences. This release does not embed advertising trackers or a third-party analytics collector. Your generations are not published to a public gallery. Server administrators and the services needed to process AI requests and deliver email may access data necessary for their roles.</p>
+        <p>The application uses a necessary session cookie and local preferences. A short-lived cookie is also used to complete Google sign-in. If you allow analytics, public pages load Google Tag Manager. The published container controls which measurement tags run. You can turn off analytics using the public-page footer. Your generations are not published to a public gallery. Server administrators and the services needed to process AI requests and deliver email may access data necessary for their roles.</p>
         <h2>Your choices</h2>
         <p>Use the service as a guest, remove local browser data, export account work or delete your account. Send questions through <a href="/contact">Contact</a>. See <a href="/cookies">Cookies & storage</a> for the keys used by the application.</p>
       </Fragment>
@@ -261,7 +261,7 @@ const isWide = ['examples', 'faq', 'how-it-works'].includes(page!);
         <h2>Managing storage</h2>
         <p>You can remove these through your browser’s site-data settings. Doing so deletes guest work on that device and may sign you out; export anything you want to keep first. Account data is managed separately through <a href="/account">Account settings</a>.</p>
         <h2>No advertising cookies in this release</h2>
-        <p>The shipped application does not add advertising cookies or send analytics to an external collector. If the operator adds those services, this page and any consent controls must be updated.</p>
+        <p>Analytics is off by default. If you allow it in the public-page footer, Google Tag Manager may load measurement tags and use cookies depending on the published container settings. Use “Turn off analytics” in the footer to stop loading the container on subsequent page loads.</p>
       </Fragment>
     )}
 

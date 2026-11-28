@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
   import { api } from '@/lib/client';
 
   let email = $state('');
@@ -6,6 +7,24 @@
   let sent = $state(false);
   let busy = $state(false);
   let error = $state('');
+
+  let googleEnabled = $state(false);
+  onMount(() => {
+    const messages: Record<string, string> = {
+      google_cancelled: 'Google sign-in was cancelled. Try again or continue with email.',
+      google_expired: 'Your Google sign-in expired. Start again from this page.',
+      google_not_configured: 'Google sign-in is unavailable. Continue with email.',
+      google_rate_limited: 'Too many attempts. Wait a minute or continue with email.',
+      google_use_email: 'Use an email code to verify this address.',
+      google_failed: 'Google could not complete sign-in. Try again or continue with email.',
+    };
+    const key = new URLSearchParams(location.search).get('error') || '';
+    if (Object.hasOwn(messages, key)) error = messages[key];
+    fetch('/api/auth/config', { cache: 'no-store' })
+      .then(r => r.ok ? r.json() : null)
+      .then(config => { googleEnabled = config?.googleAuthEnabled === true; })
+      .catch(() => {});
+  });
 
   function getReturnTo(): string {
     if (typeof window === 'undefined') return '/?resume=1';
@@ -40,7 +59,7 @@
 </script>
 
 <div class="auth-form-wrap">
-  {#if !sent}
+  {#if !sent && googleEnabled}
     <button
       type="button"
       onclick={handleGoogleSignIn}

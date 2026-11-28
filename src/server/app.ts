@@ -14,7 +14,7 @@ import { GET as adminGet, POST as adminPost } from '@/app/api/admin/[action]/rou
 import { GET as billingGet, POST as billingPost } from '@/app/api/billing/[action]/route';
 import { POST as webhookPost } from '@/app/api/webhooks/[provider]/route';
 import { sqlite } from '@/lib/server/database';
-import { reply } from '@/lib/server/runtime';
+import { googleCallback, googleConfigured, googleStart } from '@/lib/server/google-oauth';
 
 export const app = new Hono();
 
@@ -49,9 +49,9 @@ app.post('/api/transform', async (c) => {
 app.post('/api/auth/request', async (c) => authRequest(c.req.raw));
 app.post('/api/auth/verify', async (c) => authVerify(c.req.raw));
 app.post('/api/auth/logout', async (c) => authLogout(c.req.raw));
-app.get('/api/auth/config', async (c) => {
-  return reply({ googleAuthEnabled: Boolean(process.env.GOOGLE_CLIENT_ID) });
-});
+app.get('/api/auth/config', (c) => c.json({ googleAuthEnabled: googleConfigured() }, 200, { 'Cache-Control': 'no-store' }));
+app.get('/api/auth/google', (c) => googleStart(c.req.raw));
+app.get('/api/auth/callback/google', (c) => googleCallback(c.req.raw));
 
 // 5. History, Favorites, Projects
 app.get('/api/history', async (c) => historyGet(c.req.raw));

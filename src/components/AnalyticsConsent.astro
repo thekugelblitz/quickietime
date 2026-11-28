@@ -1,0 +1,46 @@
+<div class="analytics-preference" data-analytics-preference>
+  <p>Optional analytics help us understand which tools are useful.</p>
+  <button type="button" data-analytics-toggle>Allow analytics</button>
+  <span role="status" data-analytics-status></span>
+</div>
+<script is:inline>
+  (() => {
+    const key = 'qt-analytics';
+    const container = 'GTM-MVVKCK5M';
+    const control = document.querySelector('[data-analytics-preference]');
+    if (!control) return;
+    const button = control.querySelector('[data-analytics-toggle]');
+    const status = control.querySelector('[data-analytics-status]');
+    let enabled = false;
+    try { enabled = localStorage.getItem(key) === 'yes'; } catch {}
+    function load() {
+      if (document.getElementById('qt-google-tag-manager')) return;
+      window.dataLayer = window.dataLayer || [];
+      window.dataLayer.push({ 'gtm.start': Date.now(), event: 'gtm.js' });
+      const script = document.createElement('script');
+      script.id = 'qt-google-tag-manager';
+      script.async = true;
+      script.src = 'https://www.googletagmanager.com/gtm.js?id=' + container;
+      document.head.appendChild(script);
+    }
+    function render() {
+      button.textContent = enabled ? 'Turn off analytics' : 'Allow analytics';
+    }
+    button.addEventListener('click', () => {
+      try { localStorage.setItem(key, enabled ? 'no' : 'yes'); }
+      catch { status.textContent = 'Your browser could not save the preference.'; return; }
+      if (enabled) { location.reload(); return; }
+      enabled = true;
+      render();
+      load();
+      status.textContent = 'Analytics allowed.';
+    });
+    render();
+    if (enabled) load();
+  })();
+</script>
+<style>
+  .analytics-preference { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; font-size: .875rem; }
+  .analytics-preference p { margin: 0; }
+  .analytics-preference button { border: 1px solid currentColor; border-radius: .5rem; padding: .4rem .75rem; cursor: pointer; }
+</style>

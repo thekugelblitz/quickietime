@@ -1,5 +1,6 @@
 ---
 import '@/src/styles/globals.css';
+import AnalyticsConsent from '@/src/components/AnalyticsConsent.astro';
 import { siteUrl, operator, jsonLd } from '@/lib/site';
 
 interface Props {
@@ -20,6 +21,7 @@ const {
   robots = process.env.SITE_INDEXABLE !== 'false' && !siteUrl.includes('localhost') ? 'index, follow, max-image-preview:large, max-snippet:-1' : 'noindex, nofollow',
 } = Astro.props;
 
+const analyticsAllowed = new URL(siteUrl).hostname === 'qtai.click' && robots.startsWith('index,') && !/^\/(?:auth|account|dashboard|bhai|billing|checkout)(?:\/|$)/.test(path);
 const canonicalUrl = `${siteUrl}${path === '/' ? '' : path}`;
 const pageTitle = title.includes('QuickieTime') ? title : `${title} — QuickieTime`;
 
@@ -152,6 +154,7 @@ const appSchema = jsonLd({
           <a href="/responsible-ai">Responsible AI</a>
           <a href="/editorial-policy">Editorial policy</a>
         </div>
+        {analyticsAllowed && <AnalyticsConsent />}
         <p class="footer-note">© {new Date().getFullYear()} QuickieTime. Review AI output before using it.</p>
       </footer>
     )}
