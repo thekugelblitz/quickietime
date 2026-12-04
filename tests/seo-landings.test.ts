@@ -1,3 +1,6 @@
+import { searchIntents } from '../lib/search-intents';
+import { searchGuides } from '../lib/search-guides';
+import { toolCatalog } from '../lib/config';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
@@ -122,4 +125,30 @@ test('English homework practice ships with a complete no-login exercise and no a
   const sitemap = readFileSync('dist/sitemap.xml', 'utf8');
   assert.equal(sitemap.split('<loc>https://qtai.click' + path + '</loc>').length - 1, 1);
   assert(readFileSync('dist/llms.txt', 'utf8').includes('https://qtai.click' + path));
+});
+
+
+test('every catalog entry has a distinct search title, visible task question and a path to the tool', () => {
+  assert.deepEqual(Object.keys(searchIntents).sort(), toolCatalog.map(t => t.id).sort());
+  const titles = new Set<string>();
+  const sitemap = readFileSync('dist/sitemap.xml', 'utf8');
+  const escape = (s: string) => s.replaceAll('&', '&amp;');
+  for (const {id} of toolCatalog) {
+    const html = readFileSync('dist/tools/' + id + '/index.html', 'utf8');
+    const intent = searchIntents[id];
+    assert(html.includes('<title>' + escape(intent.title) + ' | QuickieTime</title>'),id);
+    assert(html.includes(escape(intent.question)),id);
+    assert(html.includes('id="try-tool"') || html.includes('href="/?tool=' + id + '"'),id);
+    assert(sitemap.includes('<loc>https://qtai.click/tools/' + id + '</loc>'));
+    titles.add(intent.title);
+  }
+  assert.equal(titles.size,toolCatalog.length);
+  for (const guide of searchGuides) {
+    const url = '/guides/' + guide.slug;
+    const html = readFileSync('dist' + url + '/index.html','utf8');
+    assert(html.includes('rel="canonical" href="https://qtai.click' + url + '"'));
+    assert(html.includes('href="/tools/' + guide.tool + '"'));
+    assert(sitemap.includes('<loc>https://qtai.click' + url + '</loc>'));
+    assert(readFileSync('dist/tools/' + guide.tool + '/index.html','utf8').includes('href="' + url + '"'));
+  }
 });

@@ -7,8 +7,8 @@ import { isLandingTool } from '@/lib/tool-landings';
 ---
 
 <PublicPage
-  title="A tool for the words you need."
-  intro="A tagline is not an email. A summary is not a caption. Choose a tool with controls that fit the job."
+  title="Find a tool for your next task"
+  intro="Choose a quick task: edit a sentence, reply to a customer, draft a spreadsheet formula or plan a trip. Each tool includes a worked example."
   path="/tools"
   metaTitle="Free AI writing tools"
   metaDescription="Find free AI writing tools for active and passive voice, email replies, polite declines, rewrites, summaries, and more. Choose a tool and try an example."
@@ -18,7 +18,7 @@ import { isLandingTool } from '@/lib/tool-landings';
       <article class="public-card">
         <span class="card-index">0{i + 1}</span>
         <h2>
-          <a href={`/tools/${t.id}`}>{t.name}</a>
+          <a href={`/tools/${t.id}`}>{toolSeo[t.id].title}</a>
         </h2>
         <p>{t.description}</p>
         <p class="card-detail">{toolSeo[t.id].bestFor}</p>

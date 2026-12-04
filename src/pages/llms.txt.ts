@@ -7,7 +7,7 @@ import { englishPractice } from '@/lib/english-practice';
 export const GET: APIRoute = async () => {
   const text = `# QuickieTime
 
-> Six AI writing tools with task-specific controls, free daily allowances and private saved work.
+> Task-specific AI tools with task-specific controls, free daily allowances and private saved work.
 
 ## Tools
 ${toolCatalog.map((t) => `- [${t.name}](${siteUrl}/tools/${t.id}): ${t.description}`).join('\n')}

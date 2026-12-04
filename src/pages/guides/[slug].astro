@@ -1,6 +1,8 @@
 ---
 import PublicPage from '@/src/components/PublicPage.astro';
 import StudioCTA from '@/src/components/StudioCTA.astro';
+import { searchIntents } from '@/lib/search-intents';
+import type { Tool } from '@/lib/config';
 import { articles } from '@/lib/content';
 import { siteUrl, jsonLd } from '@/lib/site';
 
@@ -75,7 +77,7 @@ const articleSchema = jsonLd({
     <h2>Keep exploring</h2>
     <ul>
       {articles
-        .filter((x) => x.slug !== slug)
+        .filter((x) => x.slug !== slug && (x.tool === a.tool || (searchIntents[a.tool as Tool]?.related as readonly string[] | undefined)?.includes(x.tool)))
         .slice(0, 3)
         .map((x) => (
           <li>
