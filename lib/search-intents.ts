@@ -57,7 +57,7 @@ export const searchIntents = {
     ]
   },
   "social": {
-    "title": "Social Media Caption Generator for Instagram, LinkedIn and X",
+    "title": "AI Social Media Caption Generator",
     "question": "Can the same launch announcement work as a tweet and a LinkedIn post?",
     "answer": "Keep one verifiable fact in both. Use the shorter X version for the announcement and spend the extra space on LinkedIn explaining who benefits.",
     "related": [
@@ -93,7 +93,7 @@ export const searchIntents = {
     ]
   },
   "tldr": {
-    "title": "TL;DR Generator: Summarize Text in Three Bullets",
+    "title": "TL;DR Generator: Summarize Text in 3 Bullets",
     "question": "What belongs in a three-bullet email summary?",
     "answer": "Start with what changed, what it means for the reader and what happens next. If the email gives no next step, say so instead of assigning one.",
     "related": [
@@ -129,7 +129,7 @@ export const searchIntents = {
     ]
   },
   "eli5": {
-    "title": "Explain Like I’m Five: Simple Concept Explainer",
+    "title": "Explain Like I’m Five (ELI5) Generator",
     "question": "How can I explain a difficult concept to a beginner?",
     "answer": "Give one concept and one thing the listener already understands. Ask for a short comparison and where it stops being accurate.",
     "related": [
@@ -183,7 +183,7 @@ export const searchIntents = {
     ]
   },
   "icebreakers": {
-    "title": "Icebreaker Question Generator for Team Meetings",
+    "title": "Team Meeting Icebreaker Generator",
     "question": "What makes a good icebreaker for a remote team?",
     "answer": "Choose a question anyone can answer briefly or pass on. “What small shortcut saved you time this week?” works without asking anyone to share private details.",
     "related": [
@@ -192,7 +192,7 @@ export const searchIntents = {
     ]
   },
   "tagline": {
-    "title": "Tagline and Slogan Generator for Business Names",
+    "title": "Business Tagline and Slogan Generator",
     "question": "What makes a short brand slogan easier to remember?",
     "answer": "Start with one real difference. A bakery that opens before sunrise has more to say than a bakery described only as “high quality.” Read the line aloud next to the name.",
     "related": [
@@ -300,7 +300,7 @@ export const searchIntents = {
     ]
   },
   "cron-syntax": {
-    "title": "Cron Expression Generator for Five-Field Schedules",
+    "title": "Five-Field Cron Expression Generator",
     "question": "How do I write a weekday cron schedule and check its timing?",
     "answer": "Specify both the local time you intend and the time zone used by your scheduler. A five-field expression by itself does not record a time zone.",
     "related": [
@@ -318,7 +318,7 @@ export const searchIntents = {
     ]
   },
   "cli-commands": {
-    "title": "Terminal Command Helper for Everyday Shell Tasks",
+    "title": "Terminal Command Helper for Shell Tasks",
     "question": "How do I ask for a command that fits my operating system?",
     "answer": "State your shell, operating system and the expected output. For a file search, request a listing first so you can inspect the paths before doing anything with them.",
     "related": [
@@ -327,7 +327,7 @@ export const searchIntents = {
     ]
   },
   "polite-declines": {
-    "title": "Polite Decline Generator: Say No Professionally",
+    "title": "Polite Decline Generator: Say No at Work",
     "question": "How do I politely decline work without implying I can take it later?",
     "answer": "Thank the requester and say what you cannot take on. Leave out “maybe next month” unless you actually want them to ask again.",
     "related": [
@@ -345,7 +345,7 @@ export const searchIntents = {
     ]
   },
   "resume-bullets": {
-    "title": "Resume Bullet Point Generator for Work Experience",
+    "title": "Resume Bullet Point Generator for Work",
     "question": "How do I write a resume achievement when I have no metrics?",
     "answer": "Name what you changed, who used it and an observable outcome. A checklist adopted for every shift is stronger than an invented efficiency percentage.",
     "related": [
@@ -363,7 +363,7 @@ export const searchIntents = {
     ]
   },
   "bio-writer": {
-    "title": "Short Professional Bio Generator for Speakers and Profiles",
+    "title": "Professional Bio Generator for Speakers",
     "question": "What belongs in a third-person speaker bio?",
     "answer": "Lead with the name, area of work and reason this person is speaking on the topic. Add one supporting detail that the event organizer can verify.",
     "related": [
@@ -390,7 +390,7 @@ export const searchIntents = {
     ]
   },
   "language-drills": {
-    "title": "Conversation Practice Phrases by Language and Situation",
+    "title": "Language Conversation Practice Generator",
     "question": "How can I practice useful travel phrases before a trip?",
     "answer": "Choose one situation, such as asking which platform a train leaves from. Practice the question, a likely reply and a follow-up rather than unrelated vocabulary.",
     "related": [
@@ -408,7 +408,7 @@ export const searchIntents = {
     ]
   },
   "packing-checklist": {
-    "title": "Travel Packing List Generator by Trip and Weather",
+    "title": "Travel Packing List Generator",
     "question": "What should I include in a carry-on packing list for three days?",
     "answer": "Give the trip length, expected weather, planned activities and laundry access. Check the resulting list against your own airline allowance.",
     "related": [
@@ -435,7 +435,7 @@ export const searchIntents = {
     ]
   },
   "math-solver": {
-    "title": "Math Word Problem Solver With Step-by-Step Explanations",
+    "title": "Step-by-Step Math Word Problem Solver",
     "question": "How do I check a percentage discount word problem?",
     "answer": "Write down the starting amount, the percentage and whether the question asks for the saving or the final price. Check both against the original amount.",
     "related": [

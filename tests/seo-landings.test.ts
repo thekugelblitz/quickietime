@@ -106,7 +106,7 @@ test('English homework practice ships with a complete no-login exercise and no a
   const html = readFileSync('dist' + path + '/index.html', 'utf8');
   const questions = voiceRounds.flatMap(round => [...round.questions]);
   assert.equal(questions.length, 8);
-  assert.match(html, /<title>English Homework Help: Active and Passive Voice Practice — QuickieTime<\/title>/);
+  assert.match(html, /<title>English Practice: Active and Passive Voice — QuickieTime<\/title>/);
   assert(html.includes('rel="canonical" href="https://qtai.click' + path + '"'));
   assert(!html.includes('noindex'));
   assert.doesNotMatch(html, /data-analytics-preference|googletagmanager\.com|<form[\s>]/);
@@ -150,5 +150,24 @@ test('every catalog entry has a distinct search title, visible task question and
     assert(html.includes('href="/tools/' + guide.tool + '"'));
     assert(sitemap.includes('<loc>https://qtai.click' + url + '</loc>'));
     assert(readFileSync('dist/tools/' + guide.tool + '/index.html','utf8').includes('href="' + url + '"'));
+  }
+});
+
+test('every public sitemap URL has concise, distinct search metadata and its own canonical', () => {
+  const sitemap = readFileSync('dist/sitemap.xml', 'utf8');
+  const paths = Array.from(sitemap.matchAll(/<loc>([^<]+)<\/loc>/g), ([, url]) => new URL(url).pathname);
+  assert(paths.length > 50, 'Verify beyond the OpenSEO crawl cap');
+  const pageTitles = new Set<string>();
+  for (const path of paths) {
+    const html = readFileSync('dist' + (path === '/' ? '' : path) + '/index.html', 'utf8');
+    const title = html.match(/<title>([^<]+)<\/title>/)?.[1]?.replace(/&(?:amp|quot|#39|#x27);/g, 'x');
+    assert(title && title.length <= 60, path);
+    assert(!pageTitles.has(title), path);
+    pageTitles.add(title);
+    assert(html.includes('rel="canonical" href="https://qtai.click' + (path === '/' ? '' : path) + '"'), path);
+    assert(!html.includes('noindex'), path);
+    const description = html.match(/<meta name="description" content="([^"]+)"/)?.[1]?.replace(/&(?:amp|quot|#39|#x27);/g, 'x');
+    assert(description && description.length <= 160, path);
+    if (path === '/') assert(description.length >= 70, path);
   }
 });

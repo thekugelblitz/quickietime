@@ -4,6 +4,7 @@ export const searchGuides: Article[] = [
   {
     slug: 'resume-bullets-without-metrics',
     title: 'How to write resume bullets when you don’t have metrics',
+    seoTitle: 'How to write resume bullets without metrics',
     description: 'Turn a routine duty into a specific resume bullet using scope, evidence and an observable result. Includes three before-and-after examples.',
     tool: 'resume-bullets',
     category: 'Job applications',
@@ -18,6 +19,7 @@ export const searchGuides: Article[] = [
   {
     slug: 'decline-a-meeting-by-email',
     title: 'How to decline a meeting politely: three email examples',
+    seoTitle: 'How to decline a meeting politely by email',
     description: 'Use different replies for a scheduling conflict, an optional meeting or a request outside your role. Includes short email templates and a calendar check.',
     tool: 'polite-declines',
     category: 'Workplace communication',
@@ -33,6 +35,7 @@ export const searchGuides: Article[] = [
   {
     slug: 'excel-sumifs-two-criteria-example',
     title: 'Excel SUMIFS with two criteria: a worked invoice example',
+    seoTitle: 'Excel SUMIFS with two criteria: example',
     description: 'Add only paid invoices from one region with SUMIFS. Follow a five-row example, check the expected total, and adapt it to Excel or Google Sheets.',
     tool: 'excel-formulas',
     category: 'Spreadsheet skills',
@@ -48,6 +51,7 @@ export const searchGuides: Article[] = [
   {
     slug: 'coworker-gift-ideas-on-a-budget',
     title: 'Coworker gift ideas on a budget: a practical Secret Santa shortlist',
+    seoTitle: 'Budget coworker gifts for Secret Santa',
     description: 'Choose a useful office gift within a spending cap, even for a coworker you barely know. Includes three shortlists and a gift-generator brief.',
     tool: 'gift-ideas',
     category: 'Everyday planning',

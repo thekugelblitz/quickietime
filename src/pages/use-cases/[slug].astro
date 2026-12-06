@@ -20,7 +20,7 @@ const { slug } = Astro.params;
   intro={u.intro}
   path={`/use-cases/${slug}`}
   eyebrow="A WORKFLOW THAT FITS"
-  metaTitle={u.title}
+  metaTitle={u.seoTitle ?? u.title}
   metaDescription={u.description}
 >
   <div class="workflow-steps">

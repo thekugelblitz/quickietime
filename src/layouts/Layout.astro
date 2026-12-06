@@ -1,7 +1,7 @@
 ---
 import '@/src/styles/globals.css';
 import AnalyticsConsent from '@/src/components/AnalyticsConsent.astro';
-import { siteUrl, operator, jsonLd } from '@/lib/site';
+import { siteUrl, operator, jsonLd, homeTitle, homeDescription } from '@/lib/site';
 
 interface Props {
   title?: string;
@@ -14,8 +14,8 @@ interface Props {
 }
 
 const {
-  title = 'QuickieTime — Fast AI Writing Micro-Tools | No Chat, BYOK Unlimited',
-  description = 'Fast AI writing micro-tools for quick tasks. Skip tedious chat prompts: instant taglines, paragraph rewrites, summaries, social captions, and email replies. Dual-engine: free daily credits or Bring Your Own Key (BYOK) for 100% free unlimited generation. Stored library and WordPress Hello Dolly embed widget.',
+  title = homeTitle,
+  description = homeDescription,
   path = '/',
   schema,
   showFooter = true,

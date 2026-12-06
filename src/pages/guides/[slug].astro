@@ -33,7 +33,7 @@ const articleSchema = jsonLd({
   intro={a.intro}
   path={`/guides/${slug}`}
   eyebrow={a.category}
-  metaTitle={a.title}
+  metaTitle={a.seoTitle ?? a.title}
   metaDescription={a.description}
   schema={articleSchema}
 >

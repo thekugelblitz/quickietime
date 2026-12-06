@@ -1,6 +1,7 @@
 export const englishPractice = {
   path: '/guides/english-homework-help',
   title: 'English Homework Help: Active and Passive Voice Practice',
+  seoTitle: 'English Practice: Active and Passive Voice',
   description: 'Practice active and passive voice with eight free English grammar exercises, hints, and explained answers. No account or AI credits needed.',
 } as const;
 
