@@ -8,6 +8,7 @@
     isDocument,
     countOptions,
     inputLimit,
+    isCharacterTool,
   } from '@/lib/config';
   import { starters } from '@/lib/studio';
   import { toast } from '@/src/lib/toast.svelte';
@@ -59,6 +60,7 @@
   const limit = $derived(inputLimit(brief.tool, authenticated));
   const limitRatio = $derived(brief.idea.length / (limit || 1));
 
+  const characterLimited = $derived(isCharacterTool(brief.tool));
   const card = $derived(['tagline', 'headlines'].includes(brief.tool));
   const cap = $derived(authenticated ? 700 : 300);
 
@@ -66,7 +68,8 @@
     // Writing & Editing
     'fix-grammar': 'Paste text to fix grammar & typos',
     'shift-tone': 'Paste text to shift tone',
-    'shorten-text': 'Paste verbose text to shorten',
+    'shorten-text': 'Paste text to shorten',
+    'tweet-writer': 'Describe a new tweet or paste a draft',
     'expand-bullets': 'Enter raw bullet points to expand into narrative',
     'rsvp-reply': 'Describe the event and your attendance response',
     'headlines': 'What is the content, announcement, or offer?',
@@ -130,9 +133,9 @@
   const availableTones = $derived(
     creativeTool(brief.tool)
       ? tones.filter((t) => !['Neutral', 'Polite'].includes(t))
-      : ['Clear', 'Professional', 'Warm', 'Polite', 'Minimal']
+      : characterLimited ? ['Clear', 'Professional', 'Warm', 'Polite', 'Minimal', 'Concise', 'Witty'] : ['Clear', 'Professional', 'Warm', 'Polite', 'Minimal']
   );
-  const canSubmit = $derived(!busy && (isByok || remaining !== 0));
+  const canSubmit = $derived(!busy && (isByok || remaining !== 0) && (!characterLimited || (Number.isInteger(brief.maxCharacters) && (brief.maxCharacters ?? 0) >= 1 && (brief.maxCharacters ?? 0) <= 2000)));
 
   function toggleTone(t: string) {
     if (brief.tones.includes(t)) {
@@ -345,7 +348,13 @@
           </label>
         {/if}
 
-        {#if !card}
+        {#if characterLimited}
+          <label>
+            Maximum {brief.tool === 'tweet-writer' ? 'weighted ' : ''}characters
+            <input type="number" min="1" max="2000" step="1" required bind:value={brief.maxCharacters} />
+          </label>
+          <p class="setting-hint">{brief.tool === 'tweet-writer' ? 'Standard X posts allow 280 weighted characters; above 280 requires long-post eligibility.' : 'Spaces and line breaks count. Set your own limit.'} <a href={`/tools/${brief.tool}#try-tool`}>Open dedicated tool with live counter →</a></p>
+        {:else if !card}
           <label>
             {brief.tool === 'summarize' ? 'Detail level' : 'Output length'}
             <select bind:value={brief.length}>
@@ -407,7 +416,7 @@
         {/if}
       </div>
 
-      {#if brief.tool === 'social'}
+      {#if brief.tool === 'social' || brief.tool === 'tweet-writer'}
         <label class="check-label">
           <input type="checkbox" bind:checked={brief.hashtags} />
           Include relevant hashtags
@@ -506,7 +515,7 @@
       {/if}
 
       <p class="setting-hint">
-        {card
+        {characterLimited ? 'Plain text. The character ceiling is checked before the result is returned.' : card
           ? 'Each idea has its own short length limit.'
           : brief.tool === 'summarize'
             ? 'Summaries stay shorter than your source.'
@@ -521,8 +530,8 @@
         {busy
           ? 'Working on your words…'
           : isByok
-            ? `Generate ${brief.tool === 'tagline' ? 'taglines' : brief.tool === 'headlines' ? 'ideas' : brief.tool === 'social' ? 'captions' : brief.tool === 'reply' ? 'reply' : brief.tool === 'summarize' ? 'summary' : 'rewrite'} · BYOK Unlimited`
-            : `Generate ${brief.tool === 'tagline' ? 'taglines' : brief.tool === 'headlines' ? 'ideas' : brief.tool === 'social' ? 'captions' : brief.tool === 'reply' ? 'reply' : brief.tool === 'summarize' ? 'summary' : 'rewrite'} · 1 credit`}
+            ? `Generate ${brief.tool === 'tagline' ? 'taglines' : brief.tool === 'headlines' ? 'ideas' : brief.tool === 'social' ? 'captions' : brief.tool === 'tweet-writer' ? 'tweet' : brief.tool === 'shorten-text' ? 'shortened text' : brief.tool === 'reply' ? 'reply' : brief.tool === 'summarize' ? 'summary' : 'rewrite'} · BYOK Unlimited`
+            : `Generate ${brief.tool === 'tagline' ? 'taglines' : brief.tool === 'headlines' ? 'ideas' : brief.tool === 'social' ? 'captions' : brief.tool === 'tweet-writer' ? 'tweet' : brief.tool === 'shorten-text' ? 'shortened text' : brief.tool === 'reply' ? 'reply' : brief.tool === 'summarize' ? 'summary' : 'rewrite'} · 1 credit`}
       </span>
       <ArrowUpRight size={19} />
     </button>

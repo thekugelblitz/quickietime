@@ -1,3 +1,5 @@
+import { countCharacters, fitsCharacterLimit, usesXCounting } from '../character-count';
+import { isCharacterTool } from '../config';
 import { voiceInstruction } from '../tool-landings';
 import { z } from 'zod';
 import { resultSchema, outputBudget, wordCount, type Brief } from '../config';
@@ -8,7 +10,8 @@ const taskInstructions: Record<Tool, string> = {
   // Writing & Editing
   'fix-grammar': 'Correct all grammatical errors, typos, spelling mistakes, and awkward phrasing while strictly maintaining the author’s original voice, meaning, and intent. Do not add commentary or explanations.',
   'shift-tone': 'Rewrite the text to reflect the target tone (e.g. warm, authoritative, polite, executive) while keeping all core facts and commitments completely intact.',
-  'shorten-text': 'Condense and streamline the text by 50-70%. Remove fluff, redundant adjectives, and wordy phrases. Keep the vital message razor-sharp.',
+  'shorten-text': 'Rewrite the supplied text to fit the requested character ceiling, retaining its meaning and essential facts, names, numbers and conditions. Remove filler before removing details. If already within the ceiling, never pad it. Return a complete readable message, never a cut-off fragment.',
+  'tweet-writer': 'Draft one standalone X (Twitter) post from the idea or rewrite the provided draft. Preserve factual claims and supplied URLs; never invent a handle, hashtag, link or offer. Use the requested tone and hashtag preference. Keep it complete and within the chosen weighted character limit. Do not add labels, quotation marks around the post, or Markdown.',
   'expand-bullets': 'Synthesize the provided bullet points into a smooth, natural, cohesive narrative paragraph. Do not invent facts beyond what is in the bullets.',
   'rsvp-reply': 'Draft an elegant RSVP response (polite decline or warm acceptance) fitting the occasion. Keep it gracious, respectful, and concise.',
   'headlines': 'Create distinct accurate headlines or email subject lines. Each result is one concise line. Do not invent urgency or misleading promises. Respect the character limit.',
@@ -133,8 +136,12 @@ export function createProvider(config: AIConfig, transport: typeof fetch = fetch
         const budget=outputBudget(brief,authenticated,action);
         const {count}=budget;
         const instruction = brief.tool === 'active-voice' ? voiceInstruction(brief.voiceDirection) : taskInstructions[brief.tool];
-        const prompt=systemPrompt+' '+instruction+` Output exactly ${count} distinct results. Across all results: at most ${budget.words} whitespace-separated words. Each result: at most ${budget.perWords} words and ${budget.characters} characters. ${budget.lines?`Across all results at most ${budget.lines} explicit lines including blank lines.`:''} Format: ${brief.format}. Markdown: headings, bold, emphasis and lists; no raw HTML. WhatsApp: *bold*, _italic_, ~strikethrough~, simple lists, no Markdown headings. Plain: no markup. Do not wrap drafts in code fences. ${action==='Make it shorter'?'Each result must be shorter than the source.':''} ${attempt?'Your previous draft failed validation: '+repair+'. Correct it. Stay comfortably below the ceilings; count words before returning.':''}`;
-        const maxTokens = Math.min(2500, Math.max(300, budget.words * 4 + 200));
+        const weighted = usesXCounting(brief);
+        const measured = isCharacterTool(brief.tool) || weighted;
+        const measure = (value: string) => measured ? countCharacters(value, weighted) : value.length;
+        const countingRule = weighted ? 'Use X weighted counting: Latin characters usually count 1, CJK and emoji usually count 2, and recognized URLs count 23 regardless of length. Leave a few characters of headroom when possible.' : isCharacterTool(brief.tool) ? 'Count Unicode code points including spaces and line breaks. Keep the output complete, not truncated.' : '';
+        const prompt=systemPrompt+' '+instruction+` Output exactly ${count} distinct results. Across all results: at most ${budget.words} whitespace-separated words. Each result: at most ${budget.perWords} words and ${budget.characters} characters. ${countingRule} ${budget.lines?`Across all results at most ${budget.lines} explicit lines including blank lines.`:''} Format: ${brief.format}. Markdown: headings, bold, emphasis and lists; no raw HTML. WhatsApp: *bold*, _italic_, ~strikethrough~, simple lists, no Markdown headings. Plain: no markup. Do not wrap drafts in code fences. ${action==='Make it shorter'?'Each result must be shorter than the source.':''} ${attempt?'Your previous draft failed validation: '+repair+'. Correct it. Stay comfortably below the ceilings; count words before returning.':''}`;
+        const maxTokens = Math.min(2500, Math.max(300, isCharacterTool(brief.tool) ? budget.characters * 2 + 160 : budget.words * 4 + 200));
 
         let response: Response;
         if (prov === 'claude' || prov === 'anthropic') {
@@ -238,8 +245,8 @@ export function createProvider(config: AIConfig, transport: typeof fetch = fetch
         const totalWords = results.reduce((n, r) => n + r.text.split(/\s+/u).filter(Boolean).length, 0);
         const totalLines = results.reduce((n, r) => n + r.text.split(/\r?\n/u).length, 0);
         const normalized=results.map(r=>r.text.toLocaleLowerCase().replace(/[^\p{L}\p{N}]/gu,''));
-        const invalid=totalWords>budget.words||(budget.lines>0&&totalLines>budget.lines)||results.some(r=>wordCount(r.text)>budget.perWords||r.text.length>budget.characters||(['tagline','headlines'].includes(brief.tool)&&/\n/.test(r.text))||(action==='Make it shorter'&&!!text&&r.text.length>=text.length))||new Set(normalized).size!==results.length;
-        if(invalid){if(attempt===0)return run(brief,text,action,authenticated,1,JSON.stringify(results.map(r=>({text:r.text,words:wordCount(r.text),characters:r.text.length})))+'; obey the word and character ceilings, uniqueness and shortening requirement');throw new ProviderError('OUTPUT_LIMIT')}
+        const invalid=totalWords>budget.words||(budget.lines>0&&totalLines>budget.lines)||results.some(r=>wordCount(r.text)>budget.perWords||(measured ? !fitsCharacterLimit(r.text,budget.characters,weighted) : r.text.length>budget.characters)||(['tagline','headlines'].includes(brief.tool)&&/\n/.test(r.text))||(action==='Make it shorter'&&!!text&&measure(r.text)>=measure(text)))||(brief.tool==='shorten-text'&&results.some(r=>measure(r.text)>measure(text??brief.idea)))||new Set(normalized).size!==results.length;
+        if(invalid){if(attempt===0)return run(brief,text,action,authenticated,1,JSON.stringify(results.map(r=>({text:r.text,words:wordCount(r.text),characters:measure(r.text)})))+'; obey the word and character ceilings, uniqueness and shortening requirement');throw new ProviderError('OUTPUT_LIMIT')}
         return results;
     }
     return { generateTaglines: (b,auth) => run(b,undefined,undefined,auth), transformTagline: (b,t,a,auth) => run(b,t,a,auth) };

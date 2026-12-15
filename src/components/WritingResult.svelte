@@ -1,6 +1,7 @@
 <script lang="ts">
   import { Copy, Heart, MoreHorizontal, Check } from 'lucide-svelte';
-  import { type Result, type Brief, allowedActions, isDocument, wordCount } from '@/lib/config';
+  import { countCharacters, fitsCharacterLimit, usesXCounting } from '@/lib/character-count';
+  import { characterTarget, isCharacterTool, type Result, type Brief, allowedActions, isDocument, wordCount } from '@/lib/config';
   import FormattedText from './FormattedText.svelte';
   import { convertFormat } from '@/components/formatted-text';
   import { copyText } from '@/lib/clipboard';
@@ -39,12 +40,16 @@
     format = brief.format;
   });
 
+  const target = $derived(isCharacterTool(brief.tool) && brief.maxCharacters !== undefined ? characterTarget(brief) : usesXCounting(brief) ? 280 : undefined);
+  const measured = $derived(target !== undefined ? countCharacters(text, usesXCounting(brief)) : text.length);
+  const fits = $derived(target === undefined || fitsCharacterLimit(text, target, usesXCounting(brief)));
   const document = $derived(isDocument(brief.tool));
   const dirty = $derived(text !== result.text || format !== brief.format);
 
   let copied = $state(false);
 
   async function copy() {
+    if (!fits) { toast.error('Reduce text to fit the character limit before copying.'); return; }
     try {
       await copyText(text);
       copied = true;
@@ -78,6 +83,7 @@
   }
 
   function shareText() {
+    if (!fits) { toast.error('Reduce text to fit the character limit before sharing.'); return; }
     if (typeof navigator !== 'undefined' && navigator.share) {
       navigator.share({ text }).catch(() => {});
     } else {
@@ -191,7 +197,7 @@
   {/if}
 
   <div class="draft-meta">
-    <span>{wordCount(text)} words · {text.length} characters</span>
+    <span>{wordCount(text)} words · {measured}{target !== undefined ? ' / ' + target : ''} {usesXCounting(brief) ? 'weighted ' : ''}characters{!fits ? ' · Edit to fit' : ''}</span>
     <span>{brief.tool === 'headlines' && brief.channel === 'subject' ? 'Email subject' : result.style.join(' · ')}</span>
   </div>
 
@@ -199,7 +205,7 @@
     <button type="button" onclick={() => (editing = !editing)}>
       {editing ? 'Preview' : 'Edit text · free'}
     </button>
-    {#if document || brief.tool === 'social'}
+    {#if (document || brief.tool === 'social') && (target === undefined || !isCharacterTool(brief.tool))}
       <label>
         Format
         <select
@@ -227,7 +233,7 @@
       {/if}
     </button>
     {#if dirty}
-      <button type="button" disabled={saving || !text.trim()} onclick={save}>
+      <button type="button" disabled={saving || !text.trim() || !fits} onclick={save}>
         {saving ? 'Saving…' : 'Save new version · free'}
       </button>
       <button

@@ -1,7 +1,7 @@
 "Canonical URL","Primary search target","Specific question","Related tool pages"
 "https://qtai.click/tools/fix-grammar","Grammar and Spelling Checker for Short Text","How do I fix grammar without changing my tone?","/tools/rewrite; /tools/shift-tone"
 "https://qtai.click/tools/shift-tone","Tone Rewriter for Emails and Messages","How can I make an email sound professional but still firm?","/tools/reply; /tools/polite-declines"
-"https://qtai.click/tools/shorten-text","Text Shortener for Sentences and Paragraphs","How can I shorten text without losing an important condition?","/tools/rewrite; /tools/tldr"
+"https://qtai.click/tools/shorten-text","Free AI Text Shortener by Character Limit","How can I shorten text without losing an important condition?","/tools/rewrite; /tools/tldr"
 "https://qtai.click/tools/expand-bullets","Bullet Points to Paragraph Converter","How do I turn bullet points into a project update?","/tools/action-items; /tools/rewrite"
 "https://qtai.click/tools/rsvp-reply","RSVP Reply Generator for Invitations","What should I write when I cannot attend a wedding?","/tools/polite-declines; /tools/shift-tone"
 "https://qtai.click/tools/headlines","Blog Headline and Article Title Generator","How do I title an article without overpromising?","/tools/content-hooks; /tools/email-subjects"
@@ -49,3 +49,4 @@
 "https://qtai.click/tools/devil-advocate","Counterargument Generator for Debate Practice","How do I test an argument rather than just argue the opposite?","/tools/analogies; /tools/review-pros-cons"
 "https://qtai.click/tools/math-solver","Step-by-Step Math Word Problem Solver","How do I check a percentage discount word problem?","/tools/excel-formulas; /tools/eli5"
 "https://qtai.click/tools/prompt-optimizer","AI Prompt Rewriter for Clearer Instructions","How do I improve a vague prompt without making it longer?","/tools/rewrite; /tools/shorten-text"
+"https://qtai.click/tools/tweet-writer","AI Tweet Generator & Shortener for X (Twitter)","How can I fit a tweet into 280 characters?","/tools/shorten-text; /tools/social; /tools/content-hooks"

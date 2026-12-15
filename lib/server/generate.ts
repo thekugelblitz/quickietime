@@ -1,7 +1,7 @@
 import {reserveAllowance,refundAllowance,availableCredits,walletBalance} from './credits';
 import {sqlite} from './database';
 import {setting,unseal} from './settings';
-import { inputSchema, transformSchema, validatePlan, isDocument } from '../config';
+import { inputSchema, transformSchema, validatePlan, isDocument, isCharacterTool, characterTarget } from '../config';
 import { createProvider, ProviderError, providerSettings, type AIConfig } from './provider';
 import { runtime, db, user, reply, failure, originOK, readBody, usageKey, limit } from './runtime';
 
@@ -25,6 +25,7 @@ export async function generate(request: Request, transform = false) {
     const invalid=validatePlan(b,!!uid,action);
     if(invalid)return failure('PLAN_LIMIT',invalid,400);
     if(isDocument(b.tool))b.count=1;
+    if(isCharacterTool(b.tool))b.maxCharacters=characterTarget(b);
     let parent: {id:string;rootId?:string}|undefined;
     if(b.parentId&&uid){
       const row=await db().prepare('SELECT payload FROM generations WHERE id=? AND user_id=?').bind(b.parentId,uid).first<{payload:string}>();

@@ -1,3 +1,6 @@
+import { countCharacters, fitsCharacterLimit } from '../lib/character-count';
+import { inputSchema, outputBudget } from '../lib/config';
+import { createProvider } from '../lib/server/provider';
 import { searchIntents } from '../lib/search-intents';
 import { searchGuides } from '../lib/search-guides';
 import { toolCatalog } from '../lib/config';
@@ -169,5 +172,100 @@ test('every public sitemap URL has concise, distinct search metadata and its own
     const description = html.match(/<meta name="description" content="([^"]+)"/)?.[1]?.replace(/&(?:amp|quot|#39|#x27);/g, 'x');
     assert(description && description.length <= 160, path);
     if (path === '/') assert(description.length >= 70, path);
+  }
+});
+
+
+test('X weighted counting recognizes long URLs, emoji sequences, CJK, and exact limits', () => {
+  assert.equal(countCharacters('a'.repeat(280),true),280);
+  assert(fitsCharacterLimit('a'.repeat(280),280,true));
+  assert(!fitsCharacterLimit('a'.repeat(281),280,true));
+  assert.equal(countCharacters('你好',true),4);
+  assert.equal(countCharacters('👩‍💻',true),2);
+  assert.equal(countCharacters('https://example.com/'+'a'.repeat(100),true),23);
+  assert.equal(countCharacters('é',true),1);
+  assert.equal(countCharacters('A 😀\n'),4);
+  assert(!fitsCharacterLimit('你好',3,true));
+  assert(fitsCharacterLimit('a'.repeat(500),500,true));
+  assert(!fitsCharacterLimit('a\uFFFE',280,true));
+});
+
+test('character targets are validated and provider returns only complete drafts that fit', async () => {
+  assert(!inputSchema.safeParse({...defaultBrief('tweet-writer'),idea:'Post',maxCharacters:2001}).success);
+  assert(!inputSchema.safeParse({...defaultBrief('tweet-writer'),idea:'Post',maxCharacters:2.5}).success);
+  assert.equal(outputBudget(defaultBrief('tweet-writer'),false).characters,280);
+  assert.equal(outputBudget({...defaultBrief('shorten-text'),maxCharacters:50},false).characters,50);
+  const mock = (responses: string[]) => {
+    let calls = 0;
+    const prompts: string[] = [];
+    const provider = createProvider({AI_PROVIDER:'openai',OPENAI_API_KEY:'test-only'}, async (_url,init) => {
+      prompts.push(JSON.parse(String(init?.body)).messages[0].content);
+      const text = responses[calls++];
+      return Response.json({choices:[{message:{content:JSON.stringify({results:[{text,style:['Clear'],angle:'Draft',confidence:0.9}]})}}]});
+    });
+    return {provider,prompts,calls:()=>calls};
+  };
+  const x = mock(['你好你好你好', '你好']);
+  const tweet = {...defaultBrief('tweet-writer'),idea:'Say hello in Chinese',maxCharacters:4};
+  assert.equal((await x.provider.generateTaglines(tweet,false))[0].text,'你好');
+  assert.equal(x.calls(),2);
+  assert.match(x.prompts[0], /X weighted counting/);
+  assert.match(x.prompts[1], /"characters":12/);
+  const url = 'https://example.com/'+'a'.repeat(100);
+  const links = mock([url]);
+  assert.equal((await links.provider.generateTaglines({...tweet,maxCharacters:23},false))[0].text,url);
+  assert.equal(links.calls(),1);
+  const short = mock(['Too many characters','Short']);
+  const brief = {...defaultBrief('shorten-text'),idea:'Please make this message much shorter.',maxCharacters:5};
+  assert.equal((await short.provider.generateTaglines(brief,false))[0].text,'Short');
+  assert.equal(short.calls(),2);
+  const fail = mock(['Too long','Still too long']);
+  await assert.rejects(fail.provider.generateTaglines(brief,false), {code:'OUTPUT_LIMIT'});
+  assert.equal(fail.calls(),2);
+});
+
+test('both character-limit pages expose free counters and all editorial examples fit their budgets', () => {
+  for (const tool of ['tweet-writer','shorten-text'] as const) {
+    const html = readFileSync('dist/tools/'+tool+'/index.html','utf8');
+    assert(html.includes('id="qt-max-characters"'));
+    assert(html.includes('id="qt-output"'));
+    assert(html.includes('Check as draft'));
+    for (const example of toolLandings[tool].examples) {
+      assert(fitsCharacterLimit(example.output,example.maxCharacters!,tool==='tweet-writer'),example.label);
+    }
+  }
+});
+
+
+test('generation endpoint stores the selected character ceiling and refunds an unrepairable draft', async t => {
+  t.mock.method(globalThis, 'fetch', async (_url: RequestInfo | URL, init?: RequestInit) => {
+    const prompt = JSON.parse(String(init?.body)).messages[0].content;
+    const source = JSON.parse(JSON.parse(String(init?.body)).messages[1].content).brief;
+    const text = source.idea === 'Write one word' ? 'Hi' : 'This output cannot fit';
+    assert.match(prompt, /and 2 characters/);
+    return Response.json({choices:[{message:{content:JSON.stringify({results:[{text,style:['Clear'],angle:'Draft',confidence:0.9}]})}}]});
+  });
+  // An isolated in-memory guest bucket, separate from the exhausted quota test above.
+  const oldTrust = process.env.TRUST_PROXY;
+  process.env.TRUST_PROXY = 'true';
+  const run = (idea: string) => app.request('https://qtai.click/api/generate',{
+    method:'POST',headers:{Origin:'https://qtai.click','Content-Type':'application/json','X-Real-IP':'192.0.2.81'},
+    body:JSON.stringify({...defaultBrief('tweet-writer'),idea,maxCharacters:2})
+  });
+  try {
+    const good = await run('Write one word');
+    assert.equal(good.status,200);
+    const body = await good.json();
+    assert.equal(body.entry.brief.maxCharacters,2);
+    assert.equal(body.entry.results[0].text,'Hi');
+    assert.equal(body.remaining,4);
+    const bad = await run('Write a long post');
+    assert.equal(bad.status,502);
+    assert.equal((await bad.json()).error.code,'OUTPUT_LIMIT');
+    const next = await run('Write one word');
+    assert.equal(next.status,200);
+    assert.equal((await next.json()).remaining,3);
+  } finally {
+    if(oldTrust === undefined) delete process.env.TRUST_PROXY; else process.env.TRUST_PROXY = oldTrust;
   }
 });

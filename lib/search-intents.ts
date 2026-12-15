@@ -21,13 +21,19 @@ export const searchIntents = {
     ]
   },
   "shorten-text": {
-    "title": "Text Shortener for Sentences and Paragraphs",
+    "title": "Free AI Text Shortener by Character Limit",
     "question": "How can I shorten text without losing an important condition?",
     "answer": "Mark exceptions before cutting words. “Free on orders over $50” cannot become “free on orders”; removing the threshold changes the offer.",
     "related": [
       "rewrite",
       "tldr"
     ]
+  },
+  "tweet-writer": {
+    "title": "AI Tweet Generator & Shortener for X (Twitter)",
+    "question": "How can I fit a tweet into 280 characters?",
+    "answer": "Keep the main point and any essential link, remove repeated context, and use the weighted counter. Choose a smaller custom ceiling if you want room to add a hashtag or update later.",
+    "related": ["shorten-text", "social", "content-hooks"]
   },
   "expand-bullets": {
     "title": "Bullet Points to Paragraph Converter",

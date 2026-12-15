@@ -25,6 +25,12 @@ export const guides: Record<string, {
         output: 'Hi Alex, following up on sprint progress. Could you let us know when the PR will be ready so we can keep our target release on track?',
         note: 'Tone shifts adapt emotional framing; verify that critical requirements remain unambiguous.'
     },
+    'tweet-writer': {
+        use: 'Write or shorten an X post within a chosen weighted character limit.',
+        tips: ['Include your main message and any link to keep.', 'Choose a character ceiling and tone.', 'Check the live counter and review facts before posting.'],
+        output: 'Dark mode is live on mobile and desktop. Give it a try! 🌙',
+        note: 'X may update its character rules. Review in the final X composer.'
+    },
     'shorten-text': {
         use: 'Condense wordy, bloated prose into crisp, punchy sentences without sacrificing vital meaning.',
         tips: [

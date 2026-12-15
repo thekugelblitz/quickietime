@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { defaultBrief, inputSchema, type Brief, type Tool } from './config';
+import { defaultBrief, inputSchema, isCharacterTool, characterTarget, type Brief, type Tool } from './config';
 
 export const draftSchema = inputSchema.extend({ idea: z.string().max(24000) });
 
@@ -12,6 +12,10 @@ export const starters: Record<Tool, { label: string; idea: string; context?: str
   'shift-tone': [
     { label: 'Warm & polite', idea: 'You missed the deadline again. We cannot finish the sprint without your PR.', context: 'Turn into a supportive, professional reminder.' },
     { label: 'Authoritative', idea: 'Maybe we should consider updating our pricing soon if everyone feels okay with it.' },
+  ],
+  'tweet-writer': [
+    { label: 'Product launch', idea: 'Our new dark mode is live. Works on mobile and desktop. Invite people to try it.' },
+    { label: 'Shorten a post', idea: 'We are very excited to announce that our coffee shop will now stay open until 3 AM every Friday and Saturday for late-night students.' },
   ],
   'shorten-text': [
     { label: 'Trim announcement', idea: 'In view of the fact that the server deployment experienced several unexpected intermittent errors during the late evening maintenance window, we have elected to defer the production release.' },
@@ -221,6 +225,7 @@ export const sampleLines: Record<Tool, { before: string; after: string; note: st
   // Writing & Editing
   'fix-grammar': { before: 'Their going to announce the product tomorow.', after: 'They’re going to announce the product tomorrow.', note: 'Flawless grammar with preserved natural voice.' },
   'shift-tone': { before: 'You missed the deadline again.', after: 'Just checking in on the deliverable so we can keep the sprint on track.', note: 'Shifted from aggressive to constructive.' },
+  'tweet-writer': { before: 'Our new dark mode is available on mobile and desktop. Invite people to try it.', after: 'Dark mode is live on mobile and desktop. Give it a try! 🌙', note: 'One post, within the X character limit.' },
   'shorten-text': { before: 'In view of the fact that the server experienced errors, we deferred the release.', after: 'Server errors delayed the release.', note: '70% shorter. Same clarity.' },
   'expand-bullets': { before: '- 3 tiers\n- grandfather 1 yr\n- daily resets', after: 'We are rolling out three new pricing tiers. All existing accounts will be grandfathered for a full year, with daily credits continuing to refresh at midnight UTC.', note: 'Cohesive, ready-to-publish narrative.' },
   'rsvp-reply': { before: 'Can’t make it to dinner on Thursday.', after: 'Thank you so much for the invitation! Unfortunately, I have a prior family commitment that evening and won’t be able to join. I hope you all have a wonderful time.', note: 'Warm, polite, and respectful.' },
@@ -296,5 +301,6 @@ export function readDrafts(raw: string | null): Partial<Record<Tool, Brief>> {
 }
 
 export function nextDraft(tool: Tool, drafts: Partial<Record<Tool, Brief>>, project: string) {
-  return drafts[tool] || { ...defaultBrief(tool), project };
+  const draft = drafts[tool] || { ...defaultBrief(tool), project };
+  return isCharacterTool(tool) ? { ...draft, maxCharacters: characterTarget(draft), format: 'plain' as const } : draft;
 }

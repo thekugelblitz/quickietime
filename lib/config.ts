@@ -35,7 +35,7 @@ export type ToolCategory = typeof toolCategories[number];
 export const toolIds = [
   // 1-10: Writing & Editing
   'fix-grammar', 'shift-tone', 'shorten-text', 'expand-bullets', 'rsvp-reply',
-  'headlines', 'social', 'rewrite', 'active-voice', 'translate-snippet',
+  'headlines', 'social', 'tweet-writer', 'rewrite', 'active-voice', 'translate-snippet',
   // 11-18: Summarization
   'tldr', 'summarize', 'meeting-takeaways', 'explain-jargon', 'eli5',
   'book-summary', 'explain-code', 'review-pros-cons',
@@ -67,11 +67,12 @@ export const toolCatalog: ToolMeta[] = [
   // Writing & Editing
   { id: 'fix-grammar', name: 'Fix Grammar & Typos', category: 'Writing & Editing', description: 'Make any paragraph grammatically perfect while preserving voice.', example: 'Their going to announce the product tomorow, but we doesnt have the assets ready yet.' },
   { id: 'shift-tone', name: 'Shift Tone', category: 'Writing & Editing', description: 'Change dry or harsh messages into warm, polite, or authoritative text.', example: 'You missed the deadline again. We cannot finish the sprint without your PR.' },
-  { id: 'shorten-text', name: 'Shorten Text', category: 'Writing & Editing', description: 'Trim bloated copy down to a crisp, punchy length without losing core meaning.', example: 'In view of the fact that the server deployment experienced several unexpected intermittent errors during the late evening maintenance window, we have elected to defer the production release.' },
+  { id: 'shorten-text', name: 'Text Shortener by Character Limit', category: 'Writing & Editing', description: 'Rewrite a sentence or paragraph to fit a custom character limit.', example: 'In view of the fact that the server deployment experienced several unexpected intermittent errors during the late evening maintenance window, we have elected to defer the production release.' },
   { id: 'expand-bullets', name: 'Expand Bullets', category: 'Writing & Editing', description: 'Turn raw, messy thoughts into a cohesive narrative paragraph.', example: '- 3 new pricing tiers\n- grandfather existing users for 1 year\n- free credits reset daily at midnight UTC' },
   { id: 'rsvp-reply', name: 'RSVP Responder', category: 'Writing & Editing', description: 'Draft a polite decline or enthusiastic acceptance for event invitations.', example: 'Declining a dinner invitation from a client next Thursday due to prior family commitment.' },
   { id: 'headlines', name: 'Headline & Subject Lines', category: 'Writing & Editing', description: 'Concise headline and email subject alternatives with high curiosity.', example: 'A newsletter about simple ways to speed up a WordPress website.' },
   { id: 'social', name: 'Social Caption Writer', category: 'Writing & Editing', description: 'Turn an idea into an engaging post with hooks and relevant hashtags.', example: 'We just launched a midnight coffee delivery service for students. Announce the launch with a playful call to action.' },
+  { id: 'tweet-writer', name: 'X / Twitter Tweet Writer', category: 'Writing & Editing', description: 'Write or shorten a tweet to 280 weighted characters or a custom limit, with a live character counter.', example: 'Announce a coffee shop opening until 3 AM for students. Keep it playful.' },
   { id: 'rewrite', name: 'Paragraph Rewriter', category: 'Writing & Editing', description: 'Turn rough paragraphs into clear, polished, and natural copy.', example: 'We are making changes to our hosting plans. Existing customers keep their current price until renewal. Help us explain this clearly.' },
   { id: 'active-voice', name: 'Active and Passive Voice Converter', category: 'Writing & Editing', description: 'Convert between active and passive voice on the dedicated tool page.', example: 'A decision was made by our leadership team that the legacy server infrastructure would be deprecated.' },
   { id: 'translate-snippet', name: 'Snippet Translator', category: 'Writing & Editing', description: 'Translate a sentence or short paragraph into another language naturally.', example: 'Translate to Spanish: We are thrilled to welcome you to our community. If you have any questions, our team is here 24/7.' },
@@ -139,6 +140,7 @@ export const inputSchema = z.object({
   avoid: z.array(z.string().max(8000)).max(15).default([]),
   tool: z.enum(toolIds).default('tagline'),
   format: z.enum(['plain', 'markdown', 'whatsapp']).default('plain'),
+  maxCharacters: z.number().int().min(1).max(2000).optional(),
   maxWords: z.number().int().min(20).max(700).default(150),
   maxLines: z.number().int().min(0).max(50).default(0),
   project: z.string().trim().max(80).default(''),
@@ -180,7 +182,7 @@ export const copyMessage = 'Stolen successfully.';
 
 // Single draft generation tools
 const singleDraftTools: ReadonlySet<Tool> = new Set([
-  'rewrite', 'summarize', 'reply', 'fix-grammar', 'shift-tone', 'shorten-text',
+  'rewrite', 'summarize', 'reply', 'fix-grammar', 'shift-tone', 'shorten-text', 'tweet-writer',
   'expand-bullets', 'rsvp-reply', 'active-voice', 'translate-snippet',
   'tldr', 'meeting-takeaways', 'explain-jargon', 'eli5', 'book-summary',
   'explain-code', 'review-pros-cons', 'dinner-recipes', 'excel-formulas',
@@ -207,7 +209,7 @@ export function inputLimit(t: Tool, auth: boolean): number {
   if (['summarize', 'review-pros-cons', 'meeting-takeaways', 'format-converter', 'css-fixes', 'tldr', 'action-items'].includes(t)) {
     return auth ? 3000 : 1500;
   }
-  if (['rewrite', 'fix-grammar', 'shift-tone', 'shorten-text', 'explain-code', 'prompt-optimizer'].includes(t)) {
+  if (['rewrite', 'fix-grammar', 'shift-tone', 'shorten-text', 'tweet-writer', 'explain-code', 'prompt-optimizer'].includes(t)) {
     return auth ? 2000 : 1000;
   }
   if (['reply', 'expand-bullets', 'translate-snippet', 'eli5', 'sql-queries', 'bio-writer', 'math-solver', 'devil-advocate'].includes(t)) {
@@ -243,6 +245,7 @@ export function defaultBrief(tool: Tool): Brief {
             : 5,
       length: tool === 'tagline' ? 'balanced' : 'standard',
       channel: tool === 'reply' ? 'email' : tool === 'social' ? 'instagram' : tool === 'headlines' ? 'headline' : 'general',
+      maxCharacters: tool === 'tweet-writer' ? 280 : tool === 'shorten-text' ? 160 : undefined,
       maxWords: 150
     }),
     idea: ''
@@ -255,10 +258,19 @@ export function allowedActions(tool: Tool): readonly typeof actions[number][] {
   return ['Make it better', 'Make it shorter', 'Make it professional', 'Regenerate'];
 }
 
+export const isCharacterTool = (tool: Tool) => tool === 'tweet-writer' || tool === 'shorten-text';
+export const characterTarget = (b: Pick<Brief, 'tool' | 'maxCharacters'>) =>
+  b.maxCharacters ?? (b.tool === 'tweet-writer' ? 280 : 160);
+
 export function outputBudget(b: Brief, auth: boolean, action?: string) {
   const count = action ? (action === 'Give me 5 more' ? 5 : 1) : isDocument(b.tool) ? 1 : b.count;
   const plan = auth ? 700 : 300;
 
+  if (isCharacterTool(b.tool)) {
+    const characters = characterTarget(b);
+    const words = Math.min(plan, characters);
+    return { count: 1, words, perWords: words, characters, lines: 0 };
+  }
   if (b.tool === 'tagline') {
     const per = b.length === 'punchy' ? 5 : b.length === 'descriptive' ? 16 : 10;
     return { count, words: per * count, perWords: per, characters: 160, lines: 0 };
@@ -274,8 +286,8 @@ export function outputBudget(b: Brief, auth: boolean, action?: string) {
   let words = Math.min(target, plan);
 
   if (b.tool === 'summarize' || b.tool === 'tldr') words = Math.min(words, Math.max(1, Math.floor(wordCount(b.idea) * 0.65)));
-  if ((b.tool === 'rewrite' || b.tool === 'shorten-text') && b.length !== 'custom') {
-    words = Math.min(words, Math.max(20, Math.ceil(wordCount(b.idea) * (b.rewriteSize === 'shorter' || b.tool === 'shorten-text' ? 0.6 : b.rewriteSize === 'longer' ? 1.6 : 1.1))));
+  if (b.tool === 'rewrite' && b.length !== 'custom') {
+    words = Math.min(words, Math.max(20, Math.ceil(wordCount(b.idea) * (b.rewriteSize === 'shorter' ? 0.6 : b.rewriteSize === 'longer' ? 1.6 : 1.1))));
   }
 
   return {
@@ -291,13 +303,15 @@ export function validatePlan(b: Brief, auth: boolean, action?: string): string |
   if (b.idea.length > inputLimit(b.tool, auth)) {
     return `This tool accepts up to ${inputLimit(b.tool, auth).toLocaleString()} input characters on your plan.`;
   }
+  if (b.maxCharacters !== undefined && !isCharacterTool(b.tool)) return 'Character targets are available for Tweet Writer and Text Shortener.';
+  if (isCharacterTool(b.tool) && b.format !== 'plain') return 'Character-limited tools use plain text.';
   if (!isDocument(b.tool) && !countOptions(b.tool, auth).includes(b.count)) {
     return 'Choose an available number of alternatives for your plan.';
   }
   if (isDocument(b.tool) && action === 'Give me 5 more') {
     return 'This tool creates one complete draft at a time.';
   }
-  if (b.length === 'custom' && isDocument(b.tool) && b.maxWords > (auth ? 700 : 300)) {
+  if (!isCharacterTool(b.tool) && b.length === 'custom' && isDocument(b.tool) && b.maxWords > (auth ? 700 : 300)) {
     return 'Custom output exceeds your plan’s word allowance.';
   }
   if (b.tool === 'social' && b.length === 'custom' && b.maxWords > (auth ? 700 : 300)) {

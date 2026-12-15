@@ -1,4 +1,4 @@
-export const landingToolIds = ['active-voice', 'reply', 'polite-declines'] as const;
+export const landingToolIds = ['active-voice', 'reply', 'polite-declines', 'tweet-writer', 'shorten-text'] as const;
 export type LandingTool = typeof landingToolIds[number];
 export const isLandingTool = (id: string): id is LandingTool => landingToolIds.some(tool => tool === id);
 
@@ -17,6 +17,7 @@ export type LandingExample = {
   output: string;
   context?: string;
   direction?: VoiceDirection;
+  maxCharacters?: number;
 };
 
 type LandingContent = {
@@ -30,6 +31,42 @@ type LandingContent = {
 };
 
 export const toolLandings: Record<LandingTool, LandingContent> = {
+  'tweet-writer': {
+    intro: 'Write a new tweet from an idea or shorten a draft to fit X (formerly Twitter). Choose the standard 280-character limit or your own target, preview the weighted character count, then edit and copy your post.',
+    inputLabel: 'Tweet idea or draft',
+    placeholder: 'What do you want to share? Paste an existing tweet or describe your idea.',
+    action: 'Write tweet',
+    examples: [
+      { label: 'Product launch', input: 'Our dark mode is now available on desktop and mobile. Invite people to try it.', output: 'Dark mode is live on desktop and mobile. Give it a try! 🌙', maxCharacters: 280 },
+      { label: 'With a link', input: 'Share our new setup guide at https://example.com/guide and tell readers they can follow the steps.', output: 'Get started with our new setup guide: https://example.com/guide', maxCharacters: 140 },
+      { label: 'Fit 100 characters', input: 'We have decided to postpone the Friday demo because the final build is not yet ready. A new date will be announced later.', output: 'Friday’s demo is postponed. We’ll share a new date when the final build is ready.', maxCharacters: 100 },
+    ],
+    answers: [
+      { question: 'What is the Twitter / X character limit?', answer: 'A standard X post can contain up to 280 weighted characters. Eligible Premium accounts can publish longer posts (X advertises up to 25,000 characters). This micro-tool supports custom targets from 1 to 2,000; targets above 280 require a long-post eligible account. Check X before posting.' },
+      { question: 'How are links, emojis and multilingual tweets counted?', answer: 'This tool uses the open-source twitter-text v3 counter. Most Latin characters count as one; many CJK characters and recognized emoji count as two. Recognized links count as 23, regardless of their original length. Spaces and line breaks also count. X may update its rules, so review the final post in its composer.' },
+      { question: 'Can I shorten a tweet to 140 or 100 characters?', answer: 'Yes. Select a preset or type your own number. The AI aims for a complete post under the ceiling. If output is too long it is repaired once; an unsuccessful hosted request refunds its credit. Editing and counting cost no credits.' },
+      { question: 'Does the tweet generator post to X automatically?', answer: 'No. Review the wording and facts and copy the draft yourself. No X account connection is needed.' },
+    ],
+    related: [{ href: '/tools/shorten-text', label: 'Shorten any text to a custom character limit' }, { href: '/tools/social', label: 'Write captions for other platforms' }, { href: '/tools/content-hooks', label: 'Generate opening hooks' }],
+  },
+  'shorten-text': {
+    intro: 'Paste a sentence, email, bio or description and choose how many characters the rewritten text may contain. Use the AI to trim filler while keeping important facts, then check and edit the result with a live counter.',
+    inputLabel: 'Text to shorten',
+    placeholder: 'Paste the text you need to fit into a smaller space.',
+    action: 'Shorten text',
+    examples: [
+      { label: '160-character message', input: 'Our team will be performing scheduled server maintenance on Friday between 2 AM and 3 AM UTC, and customers may experience temporary interruptions during this period.', output: 'Scheduled maintenance: Friday, 2–3 AM UTC. Brief service interruptions may occur.', maxCharacters: 160 },
+      { label: '50-character button label', input: 'Continue to the next step in the account registration process.', output: 'Continue registration', maxCharacters: 50 },
+      { label: '100-character profile', input: 'I am a frontend developer with seven years of experience building accessible, responsive websites for small businesses.', output: 'Frontend developer · 7 years building accessible sites for small businesses.', maxCharacters: 100 },
+    ],
+    answers: [
+      { question: 'How can I shorten text to a specific number of characters?', answer: 'Choose 50, 100, 160, 280, 500, or enter a custom limit from 1 to 2,000. The generator rewrites the text and checks its length before returning it. It does not simply chop the last characters off.' },
+      { question: 'Does the character count include spaces?', answer: 'Yes. General text is counted in Unicode code points, including spaces, punctuation and line breaks. Some apps count emoji or combined characters differently; use the destination app for final verification. For X posts, use the separate tweet writer with weighted counting.' },
+      { question: 'Can I shorten a bio, SMS or meta description?', answer: 'Yes. Choose the limit required by the field you are writing for. A 160-character target is a writing budget, not a guarantee that an SMS will occupy one billing segment or that Google will display an entire description.' },
+      { question: 'What happens if my important details cannot fit?', answer: 'Increase the limit or tell the tool which details are essential. Check the shortened text against the source before using it. An over-limit generation is repaired once or refunded, never silently truncated.' },
+    ],
+    related: [{ href: '/tools/tweet-writer', label: 'Optimize a tweet for X’s 280-character limit' }, { href: '/tools/rewrite', label: 'Rewrite a paragraph' }, { href: '/tools/fix-grammar', label: 'Check grammar' }],
+  },
   'active-voice': {
     intro: 'Paste a sentence and switch between active and passive voice. Keep the same meaning and tense, and see when a sentence needs more context.',
     inputLabel: 'Sentence or short paragraph',

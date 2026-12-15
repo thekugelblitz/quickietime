@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount, tick } from 'svelte';
-  import { defaultBrief, inputLimit, type Brief, type Entry } from '@/lib/config';
+  import { countCharacters, fitsCharacterLimit } from '@/lib/character-count';
+  import { defaultBrief, inputLimit, isCharacterTool, type Brief, type Entry } from '@/lib/config';
   import { api, local, persist } from '@/lib/client';
   import { copyText } from '@/lib/clipboard';
   import { toolLandings, type LandingExample, type LandingTool, type VoiceDirection } from '@/lib/tool-landings';
@@ -10,7 +11,10 @@
   const content = $derived(toolLandings[tool]);
   let idea = $state('');
   let context = $state('');
-  let tone = $state<Brief['tones'][number]>('Polite');
+  let tone = $state<Brief['tones'][number]>(isCharacterTool(tool) ? 'Clear' : 'Polite');
+  let maxCharacters = $state<number | undefined>(tool === 'tweet-writer' ? 280 : 160);
+  let hashtags = $state(false);
+  let generated = $state(false);
   let direction = $state<VoiceDirection>('passive-to-active');
   let channel = $state<Brief['channel']>('email');
   let busy = $state(false);
@@ -24,6 +28,12 @@
   let copiedResult = false;
   let outputHeading: HTMLHeadingElement;
   let input: HTMLTextAreaElement;
+  const limited = $derived(isCharacterTool(tool));
+  const weighted = $derived(tool === 'tweet-writer');
+  const presets = $derived(weighted ? [100, 140, 280, 500, 1000] : [50, 100, 160, 280, 500]);
+  const validTarget = $derived(Number.isInteger(maxCharacters) && (maxCharacters ?? 0) >= 1 && (maxCharacters ?? 0) <= 2000);
+  const draftCount = $derived(limited ? countCharacters(output, weighted) : 0);
+  const draftFits = $derived(!limited || (validTarget && fitsCharacterLimit(output, maxCharacters!, weighted)));
   const max = $derived(inputLimit(tool, authenticated));
   const signup = $derived('/auth?return_to=' + encodeURIComponent('/tools/' + tool + '#try-tool'));
 
@@ -38,6 +48,7 @@
     idea = example.input;
     context = example.context || '';
     direction = example.direction || 'passive-to-active';
+    if (example.maxCharacters !== undefined) maxCharacters = example.maxCharacters;
     error = '';
     creditError = false;
     message = '';
@@ -47,6 +58,7 @@
   async function generate(event: SubmitEvent) {
     event.preventDefault();
     if (busy) return;
+    if (limited && !validTarget) { error = 'Choose a whole character limit from 1 to 2,000.'; return; }
     if (idea.trim().length < 2 || idea.length > max) {
       error = 'Enter at least two characters within the limit.';
       input?.focus();
@@ -62,7 +74,8 @@
       context: tool === 'active-voice' && direction === 'active-to-passive' ? '' : context.trim(),
       tones: [tool === 'active-voice' ? 'Clear' : tone],
       channel: tool === 'reply' ? channel : 'general',
-      length: tool === 'active-voice' ? 'standard' : 'short',
+      length: tool === 'active-voice' || limited ? 'standard' : 'short',
+      ...(limited ? { maxCharacters, format: 'plain' as const, hashtags: weighted && hashtags } : {}),
       ...(tool === 'active-voice' ? { voiceDirection: direction } : {}),
     };
     try {
@@ -70,6 +83,7 @@
       const result = data.entry?.results?.[0];
       if (!result?.text?.trim()) throw new Error('No draft was returned. Please try again.');
       output = result.text;
+      generated = true;
       note = tool === 'active-voice' ? result.angle : '';
       if (typeof data.remaining === 'number') remaining = data.remaining;
       if (!authenticated) {
@@ -90,10 +104,11 @@
   }
 
   async function copy() {
+    if (!draftFits || !output.trim()) return;
     try {
       await copyText(output);
       message = 'Copied to clipboard.';
-      if (!copiedResult) {
+      if (!copiedResult && generated) {
         trackToolEvent('qt_tool_result_copied', tool);
         copiedResult = true;
       }
@@ -105,7 +120,7 @@
 
 <section class="landing-workspace" id="try-tool" aria-labelledby="landing-tool-heading">
   <div class="landing-form-panel">
-    <h2 id="landing-tool-heading">{tool === 'active-voice' ? 'Convert a sentence' : 'Create your draft'}</h2>
+    <h2 id="landing-tool-heading">{tool === 'active-voice' ? 'Convert a sentence' : weighted ? 'Compose a tweet' : limited ? 'Shorten to fit' : 'Create your draft'}</h2>
     <div class="landing-chips" aria-label="Load an example">
       {#each content.examples as example (example.label)}
         <button type="button" onclick={() => loadExample(example)} disabled={busy}>{example.label}</button>
@@ -125,18 +140,33 @@
         <textarea id="qt-landing-input" bind:this={input} bind:value={idea} placeholder={content.placeholder} required minlength="2" maxlength={max} rows="5" aria-describedby="qt-landing-count"></textarea>
         <p class="landing-count" id="qt-landing-count">{idea.length} / {max.toLocaleString('en-US')} characters</p>
 
+        {#if limited}
+          <div class="length-settings">
+            <label for="qt-max-characters">Maximum {weighted ? 'weighted ' : ''}characters</label>
+            <div class="landing-chips presets" aria-label="Character limit presets">
+              {#each presets as preset}
+                <button type="button" class:chosen={maxCharacters === preset} aria-pressed={maxCharacters === preset} onclick={() => maxCharacters = preset}>{preset}</button>
+              {/each}
+            </div>
+            <input id="qt-max-characters" type="number" min="1" max="2000" step="1" required bind:value={maxCharacters} />
+            <p class="landing-small">{weighted ? '280 is the standard X limit. Above 280 requires long-post eligibility; this tool caps custom targets at 2,000.' : 'Spaces and line breaks count. Choose any whole number from 1–2,000.'}</p>
+            <p class="landing-small">Source: {countCharacters(idea, weighted)} {weighted ? 'weighted ' : ''}characters. <button type="button" class="draft-link" onclick={() => { output = idea; generated = false; message = ''; }}>Check as draft</button></p>
+          </div>
+        {/if}
+
         {#if tool === 'active-voice'}
           {#if direction === 'passive-to-active'}
             <label for="qt-context">Known actor <span>(optional)</span></label>
             <input id="qt-context" bind:value={context} maxlength="120" placeholder="Who did the action? Add only if known." />
           {/if}
         {:else}
-          <label for="qt-context">{tool === 'reply' ? 'What do you want to say?' : 'Reason or alternative'} <span>(optional)</span></label>
-          <textarea id="qt-context" bind:value={context} maxlength="500" rows="2" placeholder={tool === 'reply' ? 'Add confirmed details and any next steps.' : 'Leave blank if you prefer not to give a reason.'}></textarea>
+          <label for="qt-context">{limited ? 'Details to keep' : tool === 'reply' ? 'What do you want to say?' : 'Reason or alternative'} <span>(optional)</span></label>
+          <textarea id="qt-context" bind:value={context} maxlength="500" rows="2" placeholder={limited ? 'Names, numbers, links or other essential details.' : tool === 'reply' ? 'Add confirmed details and any next steps.' : 'Leave blank if you prefer not to give a reason.'}></textarea>
           <div class="landing-options">
             <div>
               <label for="qt-tone">Tone</label>
               <select id="qt-tone" bind:value={tone}>
+                {#if limited}<option value="Concise">Concise</option><option value="Professional">Professional</option><option value="Witty">Witty</option>{/if}
                 <option value="Polite">Polite</option>
                 <option value="Warm">Warm</option>
                 <option value="Clear">Clear and firm</option>
@@ -153,6 +183,7 @@
               </div>
             {/if}
           </div>
+          {#if weighted}<label class="hashtag"><input type="checkbox" bind:checked={hashtags} /> Suggest relevant hashtags</label>{/if}
         {/if}
       </fieldset>
 
@@ -169,13 +200,21 @@
   </div>
 
   <div class="landing-result-panel" aria-busy={busy}>
-    <h2 bind:this={outputHeading} tabindex="-1">{tool === 'active-voice' ? 'Converted text' : 'Your reply draft'}</h2>
-    {#if output}
+    <h2 bind:this={outputHeading} tabindex="-1">{tool === 'active-voice' ? 'Converted text' : weighted ? 'Your tweet draft' : limited ? 'Shortened text' : 'Your reply draft'}</h2>
+    {#if output || limited}
       <label for="qt-output">Review and edit before sharing</label>
-      <textarea id="qt-output" rows="7" bind:value={output}></textarea>
+      <textarea id="qt-output" rows="7" bind:value={output} maxlength="8000" placeholder={limited ? 'Generate or paste text here to check its length for free.' : ''}></textarea>
+      {#if limited}
+        <div class="length-status" class:over={!draftFits && !!output.trim()}>
+          <strong>{draftCount} / {validTarget ? maxCharacters : '—'} {weighted ? 'weighted ' : ''}characters</strong>
+          {#if validTarget}<span>{draftCount <= maxCharacters! ? (maxCharacters! - draftCount) + ' remaining' : (draftCount - maxCharacters!) + ' over limit'}</span>{/if}
+        </div>
+        {#if validTarget}<progress aria-label="Character budget used" max={maxCharacters} value={Math.min(draftCount, maxCharacters!)}></progress>{/if}
+        {#if output.trim() && !draftFits}<p class="landing-small" role="status">The draft does not fit the selected limit or contains unsupported characters. Edit before copying.</p>{/if}
+      {/if}
       {#if note}<p class="landing-small">{note}</p>{/if}
-      <button class="primary-button" type="button" onclick={copy} disabled={!output.trim() || busy}>Copy text</button>
-      {#if !authenticated}
+      <button class="primary-button" type="button" onclick={copy} disabled={!output.trim() || busy || !draftFits}>Copy text</button>
+      {#if !authenticated && generated}
         <p class="landing-small">Want to save future drafts to an account? <a href={signup} onclick={() => trackToolEvent('qt_tool_signup_clicked', tool)}>Sign in for 20 daily credits.</a></p>
       {/if}
     {:else}
@@ -207,5 +246,14 @@
   .landing-result-panel button { margin-top:.55rem; }
   .landing-workspace a { text-decoration:underline; text-underline-offset:.2em; }
   .landing-error { color:var(--ink); border-inline-start:3px solid #d56b4c; padding-inline-start:.65rem; margin:.35rem 0; }
+  .length-settings { display:grid; gap:.5rem; margin:.4rem 0; }
+  .presets {margin:0;}
+  .presets button.chosen { background:var(--ink); color:var(--panel); border-color:var(--ink); }
+  .landing-workspace .hashtag {display:flex;gap:.5rem;align-items:center;}
+  .landing-workspace .hashtag input {width:auto;}
+  .draft-link {text-decoration:underline; text-underline-offset:.2em;}
+  .length-status {display:flex;flex-wrap:wrap;justify-content:space-between;gap:.4rem; font-size:.9rem;margin:.5rem 0;}
+  .length-status.over {color:#d56b4c;}
+  progress {width:100%;height:.5rem;accent-color:var(--link-color);}
   @media(max-width:740px) { .landing-workspace { grid-template-columns:1fr; } }
 </style>

@@ -21,10 +21,17 @@ export const toolSeo: Record<Tool, { title: string; description: string; limit: 
   },
   'shorten-text': {
     title: searchIntents['shorten-text'].title,
-    description: 'Shorten a sentence or paragraph for a slide, email or update. Keep the dates, conditions and figures that matter.',
-    limit: 'Up to 300 guest / 700 signed-in words',
+    description: 'Shorten text to a specific character count with a free AI text shortener. Set a 50, 100, 160, 280 or custom limit and edit with a live counter.',
+    limit: '1–2,000 output characters',
     input: 'Paste verbose or bloated text',
     bestFor: 'Slide decks, memos, and executive summaries'
+  },
+  'tweet-writer': {
+    title: searchIntents['tweet-writer'].title,
+    description: 'Write or shorten tweets to 280 weighted characters with a free AI X/Twitter writer. Custom limits, live counter for links and emojis, editable output.',
+    limit: '280 by default; 1–2,000 weighted characters with a custom limit',
+    input: 'Paste your tweet or describe a new post',
+    bestFor: 'Announcements, replies, social posts and shorter tweets'
   },
   'expand-bullets': {
     title: searchIntents['expand-bullets'].title,

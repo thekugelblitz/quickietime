@@ -22,7 +22,7 @@
       <span>History</span>
     </button>
   {:else}
-    <a href="/tools" aria-label="Browse 50 AI micro-tools">
+    <a href="/tools" aria-label="Browse 51 AI micro-tools">
       <Sparkles size={21} />
       <span>Tools</span>
     </a>

@@ -71,7 +71,7 @@
       <div class="flex items-center gap-2">
         <Sparkles size={20} class="text-[var(--lime)]" />
         <h2>Pick your Quickie.</h2>
-        <span class="px-2.5 py-0.5 rounded-full bg-[var(--lime)] text-[#202613] text-xs font-black">50 tools</span>
+        <span class="px-2.5 py-0.5 rounded-full bg-[var(--lime)] text-[#202613] text-xs font-black">51 tools</span>
       </div>
       <p class="mt-1">Every tool. One credit or unlimited with BYOK. Zero chat preamble.</p>
     </div>
@@ -81,8 +81,8 @@
       <Search size={16} class="absolute left-3.5 top-1/2 -translate-y-1/2 text-white/70" />
       <input
         type="search"
-        placeholder="Filter 50 tools..."
-        aria-label="Filter 50 tools"
+        placeholder="Filter 51 tools..."
+        aria-label="Filter 51 tools"
         class="w-full pl-9 pr-3.5 py-2 rounded-xl border border-white/20 bg-white/10 text-white placeholder-white/60 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--lime)]"
         bind:value={query}
       />
@@ -100,7 +100,7 @@
       }`}
       onclick={() => setCategory('All')}
     >
-      All (50)
+      All (51)
     </button>
     {#each toolCategories as cat}
       {@const count = toolCatalog.filter((t) => t.category === cat).length}

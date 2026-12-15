@@ -126,7 +126,7 @@
           bind:this={inputElement}
           bind:value={query}
           onkeydown={handleKeyNavigation}
-          placeholder="Search 50 writing tools, actions, or jump to page…"
+          placeholder="Search 51 writing tools, actions, or jump to page…"
           class="w-full bg-transparent border-none outline-none text-base sm:text-lg text-[var(--ink)] placeholder:text-[var(--subtle)]"
           aria-label="Search tools and commands"
         />
@@ -239,7 +239,7 @@
           </span>
         </div>
 
-        <span>50 Total Tools Available</span>
+        <span>51 Total Tools Available</span>
       </div>
     </div>
   </div>
