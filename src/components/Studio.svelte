@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { getExtraTool } from '@/lib/extra-tools';
   import { onMount } from 'svelte';
   import {
     Zap,
@@ -110,6 +111,8 @@
 
   function restoreBrief(value: unknown, auth: boolean): Brief {
     const parsed = draftSchema.parse(value);
+    const extra = getExtraTool(parsed.tool);
+    if (extra) {parsed.taskOption=extra.options.includes(parsed.taskOption??'')?parsed.taskOption:extra.options[0];parsed.format='plain';}
     if (isCharacterTool(parsed.tool)) { parsed.maxCharacters = characterTarget(parsed); parsed.format = 'plain'; }
     if (isDocument(parsed.tool)) parsed.count = 1;
     else if (!countOptions(parsed.tool, auth).includes(parsed.count)) {
@@ -461,7 +464,7 @@
       type="button"
       class="w-full p-3 rounded-2xl bg-[var(--tool-nav-bg)] text-left flex items-center justify-between gap-3 shadow-lg border border-[var(--tool-nav-border)] active:scale-[0.99] transition-all"
       onclick={() => (catalogOpen = true)}
-      aria-label="Browse all 51 tools"
+      aria-label={`Browse all ${toolCatalog.length} AI tools`}
     >
       <div class="flex items-center gap-3 min-w-0">
         <div class="w-10 h-10 rounded-xl bg-[var(--lime)] text-[#202613] flex items-center justify-center flex-none font-bold shadow-sm">
@@ -633,7 +636,7 @@
           <div class="flex items-center gap-2">
             <Sparkles size={18} class="text-[var(--primary)]" />
             <h2 class="text-lg sm:text-xl font-extrabold tracking-tight">AI Micro-Tool Directory</h2>
-            <span class="px-2 py-0.5 rounded-full bg-[var(--lime)] text-[#253114] text-xs font-black">51 tools</span>
+            <span class="px-2 py-0.5 rounded-full bg-[var(--lime)] text-[#253114] text-xs font-black">{toolCatalog.length} AI tools</span>
           </div>
           <p class="text-xs text-[var(--subtle)] mt-0.5">Every tool runs on 1 credit or unlimited with BYOK. Select any tool to switch instantly.</p>
         </div>
@@ -648,7 +651,7 @@
           <Search size={18} class="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--subtle)]" />
           <input
             type="search"
-            placeholder="Search 51 tools (e.g. regex, recipe, sql, bio)..."
+            placeholder={`Search ${toolCatalog.length} AI tools (e.g. regex, recipe, sql, bio)...`}
             class="w-full pl-10 pr-14 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--page)] text-sm text-[var(--ink)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]"
             bind:value={catalogQuery}
           />
@@ -674,7 +677,7 @@
             }`}
             onclick={() => (selectedCategory = 'All')}
           >
-            All (51)
+            All ({toolCatalog.length})
           </button>
           {#each toolCategories as cat}
             {@const count = toolCatalog.filter((t) => t.category === cat).length}

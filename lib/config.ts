@@ -1,3 +1,4 @@
+import { extraTools, extraToolIds, getExtraTool } from './extra-tools';
 import { voiceDirections } from './tool-landings';
 import { z } from "zod";
 
@@ -27,7 +28,8 @@ export const toolCategories = [
   'Brainstorming',
   'Technical & Admin',
   'Productivity',
-  'Lifestyle & Fun'
+  'Lifestyle & Fun',
+  'Education & Learning', 'Social & SEO', 'Work & Business', 'Creative & Communication'
 ] as const;
 
 export type ToolCategory = typeof toolCategories[number];
@@ -50,7 +52,8 @@ export const toolIds = [
   'bio-writer', 'action-items', 'reply',
   // 44-50: Lifestyle, Learning & Fun
   'language-drills', 'trivia-generator', 'packing-checklist', 'micro-habits',
-  'devil-advocate', 'math-solver', 'prompt-optimizer'
+  'devil-advocate', 'math-solver', 'prompt-optimizer',
+  ...extraToolIds
 ] as const;
 
 export type Tool = typeof toolIds[number];
@@ -126,6 +129,7 @@ export const toolCatalog: ToolMeta[] = [
   { id: 'devil-advocate', name: 'Devil’s Advocate Partner', category: 'Lifestyle & Fun', description: 'Sharp, balanced counter-arguments to stress-test your assumptions.', example: 'Opinion: Remote work is unconditionally superior to in-office work for every company.' },
   { id: 'math-solver', name: 'Math Word Problem Solver', category: 'Lifestyle & Fun', description: 'Step-by-step breakdown and exact calculations for word problems.', example: 'If a store offers 25% off an item, and you have an additional 10% coupon off the sale price, what is the effective total discount?' },
   { id: 'prompt-optimizer', name: 'AI Prompt Optimizer', category: 'Lifestyle & Fun', description: 'Rewrite weak or vague prompts for maximum clarity, precision, and output quality.', example: 'Write me an email to my team about improving communication.' },
+  ...extraTools.map(t => ({ id: t.id, name: t.name, category: t.category, description: t.description, example: t.example })),
 ];
 
 export const planCaps = { guest: { words: 300, lines: 20, input: 1500 }, account: { words: 700, lines: 50, input: 3000 } };
@@ -140,6 +144,7 @@ export const inputSchema = z.object({
   avoid: z.array(z.string().max(8000)).max(15).default([]),
   tool: z.enum(toolIds).default('tagline'),
   format: z.enum(['plain', 'markdown', 'whatsapp']).default('plain'),
+  taskOption: z.string().max(80).optional(),
   maxCharacters: z.number().int().min(1).max(2000).optional(),
   maxWords: z.number().int().min(20).max(700).default(150),
   maxLines: z.number().int().min(0).max(50).default(0),
@@ -190,7 +195,7 @@ const singleDraftTools: ReadonlySet<Tool> = new Set([
   'dummy-data', 'cron-syntax', 'css-fixes', 'cli-commands', 'polite-declines',
   'meeting-agendas', 'resume-bullets', 'cover-letter-openers', 'bio-writer',
   'action-items', 'packing-checklist', 'micro-habits', 'devil-advocate',
-  'math-solver', 'prompt-optimizer'
+  'math-solver', 'prompt-optimizer', ...extraToolIds
 ]);
 
 export const isDocument = (t: Tool) => singleDraftTools.has(t);
@@ -206,6 +211,7 @@ export function countOptions(t: Tool, auth: boolean): number[] {
 }
 
 export function inputLimit(t: Tool, auth: boolean): number {
+  if (getExtraTool(t)) return auth ? 2000 : 1000;
   if (['summarize', 'review-pros-cons', 'meeting-takeaways', 'format-converter', 'css-fixes', 'tldr', 'action-items'].includes(t)) {
     return auth ? 3000 : 1500;
   }
@@ -245,6 +251,7 @@ export function defaultBrief(tool: Tool): Brief {
             : 5,
       length: tool === 'tagline' ? 'balanced' : 'standard',
       channel: tool === 'reply' ? 'email' : tool === 'social' ? 'instagram' : tool === 'headlines' ? 'headline' : 'general',
+      taskOption: getExtraTool(tool)?.options[0],
       maxCharacters: tool === 'tweet-writer' ? 280 : tool === 'shorten-text' ? 160 : undefined,
       maxWords: 150
     }),
@@ -265,6 +272,12 @@ export const characterTarget = (b: Pick<Brief, 'tool' | 'maxCharacters'>) =>
 export function outputBudget(b: Brief, auth: boolean, action?: string) {
   const count = action ? (action === 'Give me 5 more' ? 5 : 1) : isDocument(b.tool) ? 1 : b.count;
   const plan = auth ? 700 : 300;
+  const extra = getExtraTool(b.tool);
+  if (extra) {
+    const ceiling = b.tool === 'social-bio-shortener' ? Number(b.taskOption ?? extra.options[0]) : extra.characterLimit;
+    const words = Math.min(plan, extra.wordLimit);
+    return { count: 1, words, perWords: words, characters: ceiling ?? 8000, lines: 0 };
+  }
 
   if (isCharacterTool(b.tool)) {
     const characters = characterTarget(b);
@@ -303,6 +316,9 @@ export function validatePlan(b: Brief, auth: boolean, action?: string): string |
   if (b.idea.length > inputLimit(b.tool, auth)) {
     return `This tool accepts up to ${inputLimit(b.tool, auth).toLocaleString()} input characters on your plan.`;
   }
+  const extra = getExtraTool(b.tool);
+  if (b.taskOption !== undefined && (!extra || !extra.options.includes(b.taskOption))) return 'Choose an available tool option.';
+  if (extra && b.tool === 'twitter-thread' && b.format !== 'plain') return 'Threads use plain text.';
   if (b.maxCharacters !== undefined && !isCharacterTool(b.tool)) return 'Character targets are available for Tweet Writer and Text Shortener.';
   if (isCharacterTool(b.tool) && b.format !== 'plain') return 'Character-limited tools use plain text.';
   if (!isDocument(b.tool) && !countOptions(b.tool, auth).includes(b.count)) {

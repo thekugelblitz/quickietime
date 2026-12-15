@@ -1,3 +1,4 @@
+import { extraRecord } from './extra-tools';
 export const guides: Record<string, {
     use: string;
     tips: string[];
@@ -520,5 +521,6 @@ export const guides: Record<string, {
         ],
         output: 'Optimized Prompt:\n"You are an executive communications director. Draft a 150-word internal email to an engineering team addressing recent communication bottlenecks. Emphasize clarity and asynchronous documentation without sounding accusatory. Include 3 concrete action steps and end with an open invitation for 1-on-1 feedback."',
         note: 'Test optimized prompts and iterate on specific constraints based on the model’s replies.'
-    }
+    },
+    ...extraRecord(t => ({use:t.description,tips:[t.answer,'Select '+t.optionLabel.toLowerCase()+' and provide only the relevant facts.'],output:t.output,note:'Check the draft against your source before use.'}))
 };

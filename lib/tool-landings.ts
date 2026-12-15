@@ -1,4 +1,5 @@
-export const landingToolIds = ['active-voice', 'reply', 'polite-declines', 'tweet-writer', 'shorten-text'] as const;
+import { extraRecord, extraToolIds } from './extra-tools';
+export const landingToolIds = ['active-voice', 'reply', 'polite-declines', 'tweet-writer', 'shorten-text', ...extraToolIds] as const;
 export type LandingTool = typeof landingToolIds[number];
 export const isLandingTool = (id: string): id is LandingTool => landingToolIds.some(tool => tool === id);
 
@@ -18,6 +19,7 @@ export type LandingExample = {
   context?: string;
   direction?: VoiceDirection;
   maxCharacters?: number;
+  taskOption?: string;
 };
 
 type LandingContent = {
@@ -116,4 +118,11 @@ export const toolLandings: Record<LandingTool, LandingContent> = {
     ],
     related: [{ href: '/tools/reply', label: 'Draft another kind of reply' }, { href: '/tools/rsvp-reply', label: 'Respond to an invitation' }, { href: '/tools/shift-tone', label: 'Adjust the tone' }],
   },
+  ...extraRecord(t => ({
+    intro:t.description, inputLabel:t.inputLabel, placeholder:t.example, action:'Generate',
+    examples:[{label:'Try an example',input:t.example,output:t.output,taskOption:t.options[0]}],
+    related:t.related.map(id => ({href:'/tools/'+id,label:id.replaceAll('-',' ')})),
+    answers:[],
+  })),
+
 };

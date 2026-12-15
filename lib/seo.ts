@@ -1,3 +1,4 @@
+import { extraRecord } from './extra-tools';
 import { searchIntents } from './search-intents';
 import { toolCatalog, type Tool } from './config';
 import { siteUrl } from './site';
@@ -371,7 +372,8 @@ export const toolSeo: Record<Tool, { title: string; description: string; limit: 
     limit: 'High-leverage prompt template',
     input: 'Paste basic or weak prompt draft',
     bestFor: 'LLM power users, prompt engineering, and workflow automation'
-  }
+  },
+  ...extraRecord(t => ({title:t.title,description:t.description,limit:t.characterLimit ? 'Up to '+t.characterLimit+' characters' : 'Up to '+t.wordLimit+' words',input:t.inputLabel,bestFor:t.category}))
 };
 
 export function toolMetadata(tool: string) {

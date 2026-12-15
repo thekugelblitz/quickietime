@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { getExtraTool } from '@/lib/extra-tools';
+  import { validThread } from '@/lib/thread';
   import { onMount, tick } from 'svelte';
   import { countCharacters, fitsCharacterLimit } from '@/lib/character-count';
   import { defaultBrief, inputLimit, isCharacterTool, type Brief, type Entry } from '@/lib/config';
@@ -8,10 +10,12 @@
   import { trackToolEvent } from '@/src/lib/tool-analytics';
 
   let { tool }: { tool: LandingTool } = $props();
+  const extraTool = $derived(getExtraTool(tool));
   const content = $derived(toolLandings[tool]);
   let idea = $state('');
+  let taskOption = $state(getExtraTool(tool)?.options[0] ?? '');
   let context = $state('');
-  let tone = $state<Brief['tones'][number]>(isCharacterTool(tool) ? 'Clear' : 'Polite');
+  let tone = $state<Brief['tones'][number]>(isCharacterTool(tool) || getExtraTool(tool) ? 'Clear' : 'Polite');
   let maxCharacters = $state<number | undefined>(tool === 'tweet-writer' ? 280 : 160);
   let hashtags = $state(false);
   let generated = $state(false);
@@ -32,8 +36,10 @@
   const weighted = $derived(tool === 'tweet-writer');
   const presets = $derived(weighted ? [100, 140, 280, 500, 1000] : [50, 100, 160, 280, 500]);
   const validTarget = $derived(Number.isInteger(maxCharacters) && (maxCharacters ?? 0) >= 1 && (maxCharacters ?? 0) <= 2000);
-  const draftCount = $derived(limited ? countCharacters(output, weighted) : 0);
-  const draftFits = $derived(!limited || (validTarget && fitsCharacterLimit(output, maxCharacters!, weighted)));
+  const fixedLimit = $derived(tool==='social-bio-shortener'?Number(taskOption):extraTool?.characterLimit);
+  const thread = $derived(tool==='twitter-thread');
+  const draftCount = $derived(limited || fixedLimit ? countCharacters(output, weighted) : 0);
+  const draftFits = $derived(limited ? validTarget && fitsCharacterLimit(output,maxCharacters!,weighted) : fixedLimit ? fitsCharacterLimit(output,fixedLimit,false) : thread ? validThread(output, Number(taskOption)) : true);
   const max = $derived(inputLimit(tool, authenticated));
   const signup = $derived('/auth?return_to=' + encodeURIComponent('/tools/' + tool + '#try-tool'));
 
@@ -47,6 +53,7 @@
   function loadExample(example: LandingExample) {
     idea = example.input;
     context = example.context || '';
+    if(example.taskOption) taskOption = example.taskOption;
     direction = example.direction || 'passive-to-active';
     if (example.maxCharacters !== undefined) maxCharacters = example.maxCharacters;
     error = '';
@@ -74,7 +81,8 @@
       context: tool === 'active-voice' && direction === 'active-to-passive' ? '' : context.trim(),
       tones: [tool === 'active-voice' ? 'Clear' : tone],
       channel: tool === 'reply' ? channel : 'general',
-      length: tool === 'active-voice' || limited ? 'standard' : 'short',
+      length: tool === 'active-voice' || limited || extraTool ? 'standard' : 'short',
+      ...(extraTool ? { taskOption, format: 'plain' as const } : {}),
       ...(limited ? { maxCharacters, format: 'plain' as const, hashtags: weighted && hashtags } : {}),
       ...(tool === 'active-voice' ? { voiceDirection: direction } : {}),
     };
@@ -84,7 +92,7 @@
       if (!result?.text?.trim()) throw new Error('No draft was returned. Please try again.');
       output = result.text;
       generated = true;
-      note = tool === 'active-voice' ? result.angle : '';
+      note = tool === 'active-voice' || extraTool ? result.angle : '';
       if (typeof data.remaining === 'number') remaining = data.remaining;
       if (!authenticated) {
         try { persist('qt-history', [data.entry, ...local<Entry[]>('qt-history', []).slice(0, 49)]); } catch {}
@@ -140,6 +148,13 @@
         <textarea id="qt-landing-input" bind:this={input} bind:value={idea} placeholder={content.placeholder} required minlength="2" maxlength={max} rows="5" aria-describedby="qt-landing-count"></textarea>
         <p class="landing-count" id="qt-landing-count">{idea.length} / {max.toLocaleString('en-US')} characters</p>
 
+        {#if extraTool}
+          <label for="qt-task-option">{extraTool.optionLabel}</label>
+          <select id="qt-task-option" bind:value={taskOption}>
+            {#each extraTool.options as option}<option value={option}>{option}</option>{/each}
+          </select>
+          <p class="landing-small">{thread ? 'Each numbered post must fit 280 X weighted characters.' : fixedLimit ? 'Checked maximum: '+fixedLimit+' characters.' : 'One focused draft, up to '+extraTool.wordLimit+' words.'}</p>
+        {/if}
         {#if limited}
           <div class="length-settings">
             <label for="qt-max-characters">Maximum {weighted ? 'weighted ' : ''}characters</label>
@@ -160,13 +175,13 @@
             <input id="qt-context" bind:value={context} maxlength="120" placeholder="Who did the action? Add only if known." />
           {/if}
         {:else}
-          <label for="qt-context">{limited ? 'Details to keep' : tool === 'reply' ? 'What do you want to say?' : 'Reason or alternative'} <span>(optional)</span></label>
-          <textarea id="qt-context" bind:value={context} maxlength="500" rows="2" placeholder={limited ? 'Names, numbers, links or other essential details.' : tool === 'reply' ? 'Add confirmed details and any next steps.' : 'Leave blank if you prefer not to give a reason.'}></textarea>
+          <label for="qt-context">{extraTool ? 'Context or details to keep' : limited ? 'Details to keep' : tool === 'reply' ? 'What do you want to say?' : 'Reason or alternative'} <span>(optional)</span></label>
+          <textarea id="qt-context" bind:value={context} maxlength="500" rows="2" placeholder={extraTool || limited ? 'Names, numbers, preferences or other essential details.' : tool === 'reply' ? 'Add confirmed details and any next steps.' : 'Leave blank if you prefer not to give a reason.'}></textarea>
           <div class="landing-options">
             <div>
               <label for="qt-tone">Tone</label>
               <select id="qt-tone" bind:value={tone}>
-                {#if limited}<option value="Concise">Concise</option><option value="Professional">Professional</option><option value="Witty">Witty</option>{/if}
+                {#if limited || extraTool}<option value="Concise">Concise</option><option value="Professional">Professional</option><option value="Witty">Witty</option>{/if}
                 <option value="Polite">Polite</option>
                 <option value="Warm">Warm</option>
                 <option value="Clear">Clear and firm</option>
@@ -200,7 +215,7 @@
   </div>
 
   <div class="landing-result-panel" aria-busy={busy}>
-    <h2 bind:this={outputHeading} tabindex="-1">{tool === 'active-voice' ? 'Converted text' : weighted ? 'Your tweet draft' : limited ? 'Shortened text' : 'Your reply draft'}</h2>
+    <h2 bind:this={outputHeading} tabindex="-1">{tool === 'active-voice' ? 'Converted text' : weighted ? 'Your tweet draft' : limited ? 'Shortened text' : extraTool ? 'Your result' : 'Your reply draft'}</h2>
     {#if output || limited}
       <label for="qt-output">Review and edit before sharing</label>
       <textarea id="qt-output" rows="7" bind:value={output} maxlength="8000" placeholder={limited ? 'Generate or paste text here to check its length for free.' : ''}></textarea>
@@ -211,6 +226,15 @@
         </div>
         {#if validTarget}<progress aria-label="Character budget used" max={maxCharacters} value={Math.min(draftCount, maxCharacters!)}></progress>{/if}
         {#if output.trim() && !draftFits}<p class="landing-small" role="status">The draft does not fit the selected limit or contains unsupported characters. Edit before copying.</p>{/if}
+      {/if}
+      {#if fixedLimit}<p class="length-status" class:over={!draftFits}>{draftCount} / {fixedLimit} characters {draftFits?'· Fits':'· Edit to fit'}</p>{/if}
+      {#if thread && output}
+        <div class="thread-list">
+          {#each output.split(/\r?\n/u).filter(line=>line.trim()) as post,index}
+            <div><span>Post {index+1} · {countCharacters(post,true)} / 280 weighted characters</span><p>{post}</p><button class="secondary-button" type="button" disabled={!draftFits} onclick={async()=>{try{await copyText(post);message='Post copied.';}catch{message='Select and copy manually.';}}}>Copy post {index+1}</button></div>
+          {/each}
+          {#if !draftFits}<p class="landing-small">Check the numbering and character limit of every post before copying.</p>{/if}
+        </div>
       {/if}
       {#if note}<p class="landing-small">{note}</p>{/if}
       <button class="primary-button" type="button" onclick={copy} disabled={!output.trim() || busy || !draftFits}>Copy text</button>
@@ -246,6 +270,9 @@
   .landing-result-panel button { margin-top:.55rem; }
   .landing-workspace a { text-decoration:underline; text-underline-offset:.2em; }
   .landing-error { color:var(--ink); border-inline-start:3px solid #d56b4c; padding-inline-start:.65rem; margin:.35rem 0; }
+  .thread-list {display:grid;gap:.5rem;margin:.7rem 0;}
+  .thread-list>div {background:var(--panel);border:1px solid var(--border);padding:.7rem;border-radius:.6rem;overflow-wrap:anywhere;}
+  .thread-list span {font-size:.8rem;color:var(--subtle);}
   .length-settings { display:grid; gap:.5rem; margin:.4rem 0; }
   .presets {margin:0;}
   .presets button.chosen { background:var(--ink); color:var(--panel); border-color:var(--ink); }

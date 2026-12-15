@@ -1,3 +1,4 @@
+import { extraRecord } from './extra-tools';
 import type { Tool } from './config';
 
 // One canonical tool per task. Editorial search targets, not volume estimates.
@@ -457,5 +458,6 @@ export const searchIntents = {
       "rewrite",
       "shorten-text"
     ]
-  }
+  },
+  ...extraRecord(t => ({ title: t.title, question: t.question, answer: t.answer, related: t.related as Tool[] })),
 } satisfies Record<Tool, {title:string; question:string; answer:string; related:Tool[]}>;

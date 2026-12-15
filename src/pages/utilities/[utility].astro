@@ -1,0 +1,35 @@
+---
+import Layout from '@/src/layouts/Layout.astro';
+import PublicShell from '@/src/components/PublicShell.astro';
+import UtilityTool from '@/src/components/UtilityTool.svelte';
+import { utilityCatalog, getUtility, utilityUrl } from '@/lib/utilities';
+import { breadcrumb } from '@/lib/page-seo';
+export function getStaticPaths() {
+  return utilityCatalog.map(utility=>({params:{utility:utility.id},props:{utility}}));
+}
+const { utility } = Astro.props;
+const path = utilityUrl(utility.id);
+const links = utility.related.map(id=>getUtility(id)).filter(Boolean);
+---
+<Layout title={utility.title} description={utility.description} path={path} schema={breadcrumb(utility.title,path,{title:'Free utilities',path:'/utilities'})} allowAnalytics={false}>
+  <PublicShell />
+  <main id="page-content" class="guide-page">
+    <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/">QuickieTime</a><span>/</span><a href="/utilities">Free utilities</a><span>/</span><span aria-current="page">{utility.name}</span></nav>
+    <span class="step-tag">INSTANT · NO CREDITS</span>
+    <h1>{utility.name}</h1><p>{utility.description}</p>
+    <UtilityTool utility={utility} client:load />
+    <noscript><p>Enable JavaScript to use the browser-local utility; the example below remains available.</p></noscript>
+    <section class="guide-example" aria-labelledby="utility-example">
+      <h2 id="utility-example">Worked example</h2>
+      <p><strong>Input:</strong></p><pre>{utility.example}</pre>
+      <p><strong>Result:</strong></p><pre>{utility.output}</pre>
+    </section>
+    <section><h2>{utility.question}</h2><p>{utility.answer}</p>
+      {utility.id==='sms-calculator' && <p>Estimates use standard single/concatenated segment capacities (160/153 GSM septets and 70/67 Unicode code units). Some carriers or sender types use different rules. <a href="https://www.twilio.com/docs/glossary/what-sms-character-limit">Read the SMS reference.</a></p>}
+      {utility.id==='whatsapp-formatter' && <p><a href="https://faq.whatsapp.com/539178204879377/">Read WhatsApp’s official formatting help.</a></p>}
+      <p>These operations run in your own browser and are free to repeat. Copy or download the result to keep it.</p>
+    </section>
+    <nav aria-label="Related utilities"><h2>Related utilities</h2><ul>{links.map(t=>t&&<li><a href={utilityUrl(t.id)}>{t.name}</a></li>)}</ul><a href="/utilities">Browse all free utilities</a> · <a href="/tools">Explore AI tools</a></nav>
+  </main>
+</Layout>
+<style>pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:.5rem 0 1rem;padding:.7rem;background:var(--muted);border-radius:.5rem}main a{text-decoration:underline;text-underline-offset:.2em}</style>

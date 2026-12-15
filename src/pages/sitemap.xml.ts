@@ -1,4 +1,5 @@
 import type { APIRoute } from 'astro';
+import { utilityCatalog, utilityUrl } from '@/lib/utilities';
 import { siteUrl } from '@/lib/site';
 import { toolCatalog } from '@/lib/config';
 import { articles, useCases } from '@/lib/content';
@@ -9,6 +10,7 @@ export const GET: APIRoute = async () => {
   const paths = [
     '',
     '/tools',
+    '/utilities',...utilityCatalog.map(t=>utilityUrl(t.id)),
     '/guides',
     englishPractice.path,
     '/use-cases',

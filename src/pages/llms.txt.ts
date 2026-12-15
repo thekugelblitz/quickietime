@@ -1,4 +1,5 @@
 import type { APIRoute } from 'astro';
+import { utilityCatalog, utilityUrl } from '@/lib/utilities';
 import { siteUrl } from '@/lib/site';
 import { toolCatalog } from '@/lib/config';
 import { articles, useCases } from '@/lib/content';
@@ -11,6 +12,11 @@ export const GET: APIRoute = async () => {
 
 ## Tools
 ${toolCatalog.map((t) => `- [${t.name}](${siteUrl}/tools/${t.id}): ${t.description}`).join('\n')}
+
+## Free browser-only utilities
+${utilityCatalog.map(t=>`- [${t.name}](${siteUrl}${utilityUrl(t.id)}): ${t.description}`).join('\n')}
+
+These utilities process text locally; no login, credit or provider request is required.
 
 ## Writing guides
 - [${englishPractice.title}](${siteUrl}${englishPractice.path}): ${englishPractice.description}

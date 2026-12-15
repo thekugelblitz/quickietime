@@ -1,5 +1,7 @@
 <script lang="ts">
   import { Copy, Heart, MoreHorizontal, Check } from 'lucide-svelte';
+  import { getExtraTool } from '@/lib/extra-tools';
+  import { validThread } from '@/lib/thread';
   import { countCharacters, fitsCharacterLimit, usesXCounting } from '@/lib/character-count';
   import { characterTarget, isCharacterTool, type Result, type Brief, allowedActions, isDocument, wordCount } from '@/lib/config';
   import FormattedText from './FormattedText.svelte';
@@ -40,9 +42,11 @@
     format = brief.format;
   });
 
-  const target = $derived(isCharacterTool(brief.tool) && brief.maxCharacters !== undefined ? characterTarget(brief) : usesXCounting(brief) ? 280 : undefined);
+  const extraTool = $derived(getExtraTool(brief.tool));
+  const thread = $derived(brief.tool==='twitter-thread');
+  const target = $derived(extraTool?.characterLimit ?? (brief.tool==='social-bio-shortener' ? Number(brief.taskOption??80) : undefined) ?? (isCharacterTool(brief.tool) && brief.maxCharacters !== undefined ? characterTarget(brief) : usesXCounting(brief) ? 280 : undefined));
   const measured = $derived(target !== undefined ? countCharacters(text, usesXCounting(brief)) : text.length);
-  const fits = $derived(target === undefined || fitsCharacterLimit(text, target, usesXCounting(brief)));
+  const fits = $derived(thread ? validThread(text,Number(brief.taskOption??3)) : target === undefined || fitsCharacterLimit(text, target, usesXCounting(brief)));
   const document = $derived(isDocument(brief.tool));
   const dirty = $derived(text !== result.text || format !== brief.format);
 
@@ -205,7 +209,7 @@
     <button type="button" onclick={() => (editing = !editing)}>
       {editing ? 'Preview' : 'Edit text · free'}
     </button>
-    {#if (document || brief.tool === 'social') && (target === undefined || !isCharacterTool(brief.tool))}
+    {#if (document || brief.tool === 'social') && (target === undefined || !isCharacterTool(brief.tool)) && !extraTool}
       <label>
         Format
         <select

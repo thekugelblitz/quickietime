@@ -1,3 +1,4 @@
+import { extraRecord, getExtraTool } from './extra-tools';
 import { z } from 'zod';
 import { defaultBrief, inputSchema, isCharacterTool, characterTarget, type Brief, type Tool } from './config';
 
@@ -219,6 +220,7 @@ export const starters: Record<Tool, { label: string; idea: string; context?: str
     { label: 'Team communication', idea: 'Write me an email to my team about improving communication.' },
     { label: 'Code review prompt', idea: 'Review my python code and tell me if it has any bugs.' },
   ],
+  ...extraRecord(t => [{label:'Try an example',idea:t.example}])
 };
 
 export const sampleLines: Record<Tool, { before: string; after: string; note: string }> = {
@@ -286,6 +288,7 @@ export const sampleLines: Record<Tool, { before: string; after: string; note: st
   'devil-advocate': { before: 'Remote work is unconditionally superior for all companies.', after: '1. Junior Onboarding & Apprenticeship: Informal osmosis learning from senior peers drops drastically without shared physical proximity.\n2. Spontaneous Innovation: Unplanned hallway conversations often spark cross-disciplinary ideas that rarely get scheduled on Zoom.\n3. Asymmetric Information Silos: In fast-changing early-stage pivots, alignment friction increases when context isn’t continuously shared in real time.', note: 'Sharp, objective counter-arguments.' },
   'math-solver': { before: '25% off then additional 10% coupon.', after: `Step 1: After 25% discount, you pay 75% of the original price (0.75).\nStep 2: The 10% coupon applies to the discounted price, so you pay 90% of that: 0.75 × 0.90 = 0.675.\nStep 3: Total effective price is 67.5% of original.\n\nTotal Discount: 100% - 67.5% = 32.5% effective total discount (not 35%).`, note: 'Step-by-step breakdown with final answer.' },
   'prompt-optimizer': { before: 'Write me an email to my team about improving communication.', after: `Role: Engineering Lead / Team Manager\nTask: Draft a concise, non-accusatory email addressing recent communication gaps.\nContext: Remote team across 3 time zones; critical updates are getting lost in Slack threads.\nConstraints:\n- Under 150 words\n- Encouraging and constructive tone\n- Introduce 2 clear action rules: document decisions in Jira, summarize daily progress asynchronously\n- Conclude with an open invitation for feedback`, note: 'High-leverage structured prompt.' },
+  ...extraRecord(t => ({before:t.example,after:t.output,note:'Illustrative draft. Review before using.'}))
 };
 
 export function readDrafts(raw: string | null): Partial<Record<Tool, Brief>> {
@@ -302,5 +305,7 @@ export function readDrafts(raw: string | null): Partial<Record<Tool, Brief>> {
 
 export function nextDraft(tool: Tool, drafts: Partial<Record<Tool, Brief>>, project: string) {
   const draft = drafts[tool] || { ...defaultBrief(tool), project };
+  const extra = getExtraTool(tool);
+  if (extra) return {...draft,taskOption: extra.options.includes(draft.taskOption ?? '') ? draft.taskOption : extra.options[0],format:'plain' as const};
   return isCharacterTool(tool) ? { ...draft, maxCharacters: characterTarget(draft), format: 'plain' as const } : draft;
 }

@@ -1,0 +1,10 @@
+---
+import PublicPage from '@/src/components/PublicPage.astro';
+import { utilityCatalog, utilityUrl } from '@/lib/utilities';
+---
+<PublicPage title="Free browser-based text utilities" metaTitle="Free Online Text & Everyday Utilities" metaDescription="Use free word counters, case converters, text comparison, SMS calculators, WhatsApp formatting, list tools and time converters in your own browser." intro="Count, convert, compare and clean up text in seconds. No credits or AI requests required." path="/utilities" allowAnalytics={false} eyebrow="FREE. PRIVATE. INSTANT." >
+  <div class="public-card-grid">
+    {utilityCatalog.map(t=><article class="public-card"><span class="category-pill">Free · Browser only</span><h2><a href={utilityUrl(t.id)}>{t.name}</a></h2><p>{t.description}</p><a class="tool-use" href={utilityUrl(t.id)+'#try-tool'}>Use this utility →</a></article>)}
+  </div>
+  <section class="prose-section"><h2>Need a rewrite or a fresh idea?</h2><p>When a task requires original writing or explaining, try one of our AI tools.</p><a href="/tools" class="text-link">Explore the AI tool catalog →</a></section>
+</PublicPage>

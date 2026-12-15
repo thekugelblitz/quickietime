@@ -1,3 +1,5 @@
+import { extraRecord, getExtraTool } from '../extra-tools';
+import { validThread } from '../thread';
 import { countCharacters, fitsCharacterLimit, usesXCounting } from '../character-count';
 import { isCharacterTool } from '../config';
 import { voiceInstruction } from '../tool-landings';
@@ -68,7 +70,8 @@ const taskInstructions: Record<Tool, string> = {
   'micro-habits': 'Suggest actionable, low-friction 5-minute micro-habits designed to be easily incorporated into daily routines.',
   'devil-advocate': 'Present sharp, rigorous, balanced counter-arguments that challenge the stated opinion or assumption respectfully.',
   'math-solver': 'Break down the word problem into clear logical steps, calculate the arithmetic accurately, and state the final result clearly.',
-  'prompt-optimizer': 'Rewrite the prompt with a clear persona, specific context, explicit constraints, and structured output formatting instructions.'
+  'prompt-optimizer': 'Rewrite the prompt with a clear persona, specific context, explicit constraints, and structured output formatting instructions.',
+  ...extraRecord(t => t.instruction)
 };
 export interface AIProvider {
     generateTaglines(brief: Brief, authenticated?:boolean): Promise<z.infer<typeof resultSchema>[]>;
@@ -135,12 +138,14 @@ export function createProvider(config: AIConfig, transport: typeof fetch = fetch
             throw new ProviderError('AI_NOT_CONFIGURED');
         const budget=outputBudget(brief,authenticated,action);
         const {count}=budget;
+        const extra = getExtraTool(brief.tool);
+        const option = extra?.options.includes(brief.taskOption ?? '') ? brief.taskOption : extra?.options[0];
         const instruction = brief.tool === 'active-voice' ? voiceInstruction(brief.voiceDirection) : taskInstructions[brief.tool];
         const weighted = usesXCounting(brief);
-        const measured = isCharacterTool(brief.tool) || weighted;
+        const measured = isCharacterTool(brief.tool) || weighted || Boolean(extra?.characterLimit || brief.tool === 'social-bio-shortener');
         const measure = (value: string) => measured ? countCharacters(value, weighted) : value.length;
         const countingRule = weighted ? 'Use X weighted counting: Latin characters usually count 1, CJK and emoji usually count 2, and recognized URLs count 23 regardless of length. Leave a few characters of headroom when possible.' : isCharacterTool(brief.tool) ? 'Count Unicode code points including spaces and line breaks. Keep the output complete, not truncated.' : '';
-        const prompt=systemPrompt+' '+instruction+` Output exactly ${count} distinct results. Across all results: at most ${budget.words} whitespace-separated words. Each result: at most ${budget.perWords} words and ${budget.characters} characters. ${countingRule} ${budget.lines?`Across all results at most ${budget.lines} explicit lines including blank lines.`:''} Format: ${brief.format}. Markdown: headings, bold, emphasis and lists; no raw HTML. WhatsApp: *bold*, _italic_, ~strikethrough~, simple lists, no Markdown headings. Plain: no markup. Do not wrap drafts in code fences. ${action==='Make it shorter'?'Each result must be shorter than the source.':''} ${attempt?'Your previous draft failed validation: '+repair+'. Correct it. Stay comfortably below the ceilings; count words before returning.':''}`;
+        const prompt=systemPrompt+' '+instruction+(extra ? ' Selected '+extra.optionLabel+': '+option+'. ' : '')+` Output exactly ${count} distinct results. Across all results: at most ${budget.words} whitespace-separated words. Each result: at most ${budget.perWords} words and ${budget.characters} characters. ${countingRule} ${budget.lines?`Across all results at most ${budget.lines} explicit lines including blank lines.`:''} Format: ${brief.format}. Markdown: headings, bold, emphasis and lists; no raw HTML. WhatsApp: *bold*, _italic_, ~strikethrough~, simple lists, no Markdown headings. Plain: no markup. Do not wrap drafts in code fences. ${action==='Make it shorter'?'Each result must be shorter than the source.':''} ${attempt?'Your previous draft failed validation: '+repair+'. Correct it. Stay comfortably below the ceilings; count words before returning.':''}`;
         const maxTokens = Math.min(2500, Math.max(300, isCharacterTool(brief.tool) ? budget.characters * 2 + 160 : budget.words * 4 + 200));
 
         let response: Response;
@@ -245,8 +250,8 @@ export function createProvider(config: AIConfig, transport: typeof fetch = fetch
         const totalWords = results.reduce((n, r) => n + r.text.split(/\s+/u).filter(Boolean).length, 0);
         const totalLines = results.reduce((n, r) => n + r.text.split(/\r?\n/u).length, 0);
         const normalized=results.map(r=>r.text.toLocaleLowerCase().replace(/[^\p{L}\p{N}]/gu,''));
-        const invalid=totalWords>budget.words||(budget.lines>0&&totalLines>budget.lines)||results.some(r=>wordCount(r.text)>budget.perWords||(measured ? !fitsCharacterLimit(r.text,budget.characters,weighted) : r.text.length>budget.characters)||(['tagline','headlines'].includes(brief.tool)&&/\n/.test(r.text))||(action==='Make it shorter'&&!!text&&measure(r.text)>=measure(text)))||(brief.tool==='shorten-text'&&results.some(r=>measure(r.text)>measure(text??brief.idea)))||new Set(normalized).size!==results.length;
-        if(invalid){if(attempt===0)return run(brief,text,action,authenticated,1,JSON.stringify(results.map(r=>({text:r.text,words:wordCount(r.text),characters:measure(r.text)})))+'; obey the word and character ceilings, uniqueness and shortening requirement');throw new ProviderError('OUTPUT_LIMIT')}
+        const invalid=totalWords>budget.words||(budget.lines>0&&totalLines>budget.lines)||results.some(r=>wordCount(r.text)>budget.perWords||(measured ? !fitsCharacterLimit(r.text,budget.characters,weighted) : r.text.length>budget.characters)||(['tagline','headlines'].includes(brief.tool)&&/\n/.test(r.text))||(action==='Make it shorter'&&!!text&&measure(r.text)>=measure(text)))||(brief.tool==='shorten-text'&&results.some(r=>measure(r.text)>measure(text??brief.idea)))||(brief.tool==='twitter-thread'&&!validThread(results[0].text, Number(option)))||new Set(normalized).size!==results.length;
+        if(invalid){if(attempt===0)return run(brief,text,action,authenticated,1,JSON.stringify(results.map(r=>({text:r.text,words:wordCount(r.text),characters:measure(r.text)})))+'; obey the word and character ceilings, uniqueness, shortening and selected output structure requirements');throw new ProviderError('OUTPUT_LIMIT')}
         return results;
     }
     return { generateTaglines: (b,auth) => run(b,undefined,undefined,auth), transformTagline: (b,t,a,auth) => run(b,t,a,auth) };

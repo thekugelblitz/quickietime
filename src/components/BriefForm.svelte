@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { getExtraTool } from '@/lib/extra-tools';
   import { Sparkles, ArrowUpRight } from 'lucide-svelte';
   import {
     type Brief,
@@ -60,6 +61,7 @@
   const limit = $derived(inputLimit(brief.tool, authenticated));
   const limitRatio = $derived(brief.idea.length / (limit || 1));
 
+  const extraTool = $derived(getExtraTool(brief.tool));
   const characterLimited = $derived(isCharacterTool(brief.tool));
   const card = $derived(['tagline', 'headlines'].includes(brief.tool));
   const cap = $derived(authenticated ? 700 : 300);
@@ -129,7 +131,7 @@
     'prompt-optimizer': 'Paste your draft prompt to optimize and enhance',
   };
 
-  const label = $derived(labelMap[brief.tool] || 'What is your subject or request?');
+  const label = $derived(extraTool?.inputLabel || labelMap[brief.tool] || 'What is your subject or request?');
   const availableTones = $derived(
     creativeTool(brief.tool)
       ? tones.filter((t) => !['Neutral', 'Polite'].includes(t))
@@ -272,6 +274,12 @@
       </label>
 
       <div class="writing-settings">
+        {#if extraTool}
+          <label>{extraTool.optionLabel}
+            <select bind:value={brief.taskOption}>{#each extraTool.options as choice}<option value={choice}>{choice}</option>{/each}</select>
+          </label>
+          <p class="setting-hint"><a href={`/tools/${brief.tool}#try-tool`}>Open the dedicated tool with examples →</a></p>
+        {/if}
         {#if brief.tool !== 'summarize'}
           <label>
             Audience
@@ -354,7 +362,7 @@
             <input type="number" min="1" max="2000" step="1" required bind:value={brief.maxCharacters} />
           </label>
           <p class="setting-hint">{brief.tool === 'tweet-writer' ? 'Standard X posts allow 280 weighted characters; above 280 requires long-post eligibility.' : 'Spaces and line breaks count. Set your own limit.'} <a href={`/tools/${brief.tool}#try-tool`}>Open dedicated tool with live counter →</a></p>
-        {:else if !card}
+        {:else if !card && !extraTool}
           <label>
             {brief.tool === 'summarize' ? 'Detail level' : 'Output length'}
             <select bind:value={brief.length}>
@@ -515,7 +523,7 @@
       {/if}
 
       <p class="setting-hint">
-        {characterLimited ? 'Plain text. The character ceiling is checked before the result is returned.' : card
+        {extraTool ? 'One focused draft, up to '+extraTool.wordLimit+' words.' : characterLimited ? 'Plain text. The character ceiling is checked before the result is returned.' : card
           ? 'Each idea has its own short length limit.'
           : brief.tool === 'summarize'
             ? 'Summaries stay shorter than your source.'

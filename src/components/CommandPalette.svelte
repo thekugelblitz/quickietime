@@ -14,6 +14,9 @@
     ExternalLink
   } from 'lucide-svelte';
   import { toolCatalog } from '@/lib/config';
+  import { utilityCatalog, getUtility, utilityUrl } from '@/lib/utilities';
+  import { isLandingTool } from '@/lib/tool-landings';
+  const allTools = [...toolCatalog,...utilityCatalog.map(t=>({...t,category:'Free utilities'}))];
 
   let {
     isOpen = $bindable(false),
@@ -59,8 +62,8 @@
 
   const filteredTools = $derived.by(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return toolCatalog.slice(0, 10);
-    return toolCatalog.filter((t) =>
+    if (!q) return allTools.slice(0, 10);
+    return allTools.filter((t) =>
       t.name.toLowerCase().includes(q) ||
       t.category.toLowerCase().includes(q) ||
       t.description.toLowerCase().includes(q) ||
@@ -70,6 +73,9 @@
 
   function selectTool(id: string) {
     isOpen = false;
+    const utility=getUtility(id);
+    if(utility){window.location.assign(utilityUrl(utility.id));return;}
+    if(isLandingTool(id)){window.location.assign('/tools/'+id+'#try-tool');return;}
     if (onSelectTool) {
       onSelectTool(id);
     } else {
@@ -126,7 +132,7 @@
           bind:this={inputElement}
           bind:value={query}
           onkeydown={handleKeyNavigation}
-          placeholder="Search 51 writing tools, actions, or jump to page…"
+          placeholder={`Search ${allTools.length} tools, actions, or jump to page…`}
           class="w-full bg-transparent border-none outline-none text-base sm:text-lg text-[var(--ink)] placeholder:text-[var(--subtle)]"
           aria-label="Search tools and commands"
         />
@@ -239,7 +245,7 @@
           </span>
         </div>
 
-        <span>51 Total Tools Available</span>
+        <span>{allTools.length} Total Tools Available</span>
       </div>
     </div>
   </div>

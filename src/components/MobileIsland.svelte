@@ -22,7 +22,7 @@
       <span>History</span>
     </button>
   {:else}
-    <a href="/tools" aria-label="Browse 51 AI micro-tools">
+    <a href="/tools" aria-label="Browse AI micro-tools">
       <Sparkles size={21} />
       <span>Tools</span>
     </a>
@@ -53,6 +53,7 @@
       </div>
       <nav aria-label="More pages" class="grid gap-1">
         {#each [
+          ['/utilities', 'Free browser utilities'],
           ['/pricing', 'Plans & credits'],
           ['/examples', 'Get inspired'],
           ['/guides', 'Writing guides'],

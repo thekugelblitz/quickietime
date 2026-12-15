@@ -1,3 +1,4 @@
+import { getExtraTool } from '../extra-tools';
 import {reserveAllowance,refundAllowance,availableCredits,walletBalance} from './credits';
 import {sqlite} from './database';
 import {setting,unseal} from './settings';
@@ -25,6 +26,8 @@ export async function generate(request: Request, transform = false) {
     const invalid=validatePlan(b,!!uid,action);
     if(invalid)return failure('PLAN_LIMIT',invalid,400);
     if(isDocument(b.tool))b.count=1;
+    const extra = getExtraTool(b.tool);
+    if(extra) b.taskOption ??= extra.options[0];
     if(isCharacterTool(b.tool))b.maxCharacters=characterTarget(b);
     let parent: {id:string;rootId?:string}|undefined;
     if(b.parentId&&uid){

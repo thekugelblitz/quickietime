@@ -12,6 +12,7 @@ interface Props {
   metaTitle?: string;
   metaDescription?: string;
   schema?: any;
+  allowAnalytics?: boolean;
 }
 
 const {
@@ -22,6 +23,7 @@ const {
   metaTitle,
   metaDescription,
   schema,
+  allowAnalytics = true,
 } = Astro.props;
 
 const breadcrumbSchema = jsonLd(breadcrumb(title, path));
@@ -37,6 +39,7 @@ const combinedSchema = schema
   description={metaDescription || intro}
   path={path}
   schema={combinedSchema}
+  allowAnalytics={allowAnalytics}
 >
   <PublicShell />
   <main id="page-content" class="public-page">

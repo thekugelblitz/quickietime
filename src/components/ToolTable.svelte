@@ -1,5 +1,10 @@
 <script lang="ts">
   import { toolCatalog, toolCategories, type Tool } from '@/lib/config';
+  import { utilityCatalog, getUtility, utilityUrl } from '@/lib/utilities';
+  import { isLandingTool } from '@/lib/tool-landings';
+  const allTools = [...toolCatalog,...utilityCatalog.map(t=>({...t,category:'Free utilities'}))];
+  const categories = [...toolCategories,'Free utilities'];
+  function guideUrl(id:string){const u=getUtility(id);return u?utilityUrl(u.id):'/tools/'+id;}
   import { Search, Sparkles, ChevronDown, ChevronUp } from 'lucide-svelte';
 
   let { selected = 'tagline', onselect } = $props<{
@@ -18,7 +23,7 @@
   }
 
   const filteredTools = $derived(
-    toolCatalog.filter((t) => {
+    allTools.filter((t) => {
       const matchCat = currentCategory === 'All' || t.category === currentCategory;
       const q = query.trim().toLowerCase();
       const matchQuery =
@@ -55,9 +60,12 @@
     visibleLimit = PAGE_SIZE;
   }
 
-  function handleSelect(id: Tool) {
+  function handleSelect(id: string) {
+    const u=getUtility(id);
+    if(u){window.location.href=utilityUrl(u.id)+'#try-tool';return;}
+    if(isLandingTool(id)){window.location.href='/tools/'+id+'#try-tool';return;}
     if (onselect) {
-      onselect(id);
+      onselect(id as Tool);
     } else {
       window.location.href = `/?tool=${id}#page-content`;
     }
@@ -71,9 +79,9 @@
       <div class="flex items-center gap-2">
         <Sparkles size={20} class="text-[var(--lime)]" />
         <h2>Pick your Quickie.</h2>
-        <span class="px-2.5 py-0.5 rounded-full bg-[var(--lime)] text-[#202613] text-xs font-black">51 tools</span>
+        <span class="px-2.5 py-0.5 rounded-full bg-[var(--lime)] text-[#202613] text-xs font-black">{allTools.length} tools</span>
       </div>
-      <p class="mt-1">Every tool. One credit or unlimited with BYOK. Zero chat preamble.</p>
+      <p class="mt-1">AI tasks use one credit or BYOK. <a href="/utilities" class="underline">Browse free local utilities →</a></p>
     </div>
 
     <!-- Quick search input -->
@@ -81,8 +89,8 @@
       <Search size={16} class="absolute left-3.5 top-1/2 -translate-y-1/2 text-white/70" />
       <input
         type="search"
-        placeholder="Filter 51 tools..."
-        aria-label="Filter 51 tools"
+        placeholder={`Filter ${allTools.length} tools...`}
+        aria-label={`Filter ${allTools.length} tools`}
         class="w-full pl-9 pr-3.5 py-2 rounded-xl border border-white/20 bg-white/10 text-white placeholder-white/60 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--lime)]"
         bind:value={query}
       />
@@ -100,10 +108,10 @@
       }`}
       onclick={() => setCategory('All')}
     >
-      All (51)
+      All ({allTools.length})
     </button>
-    {#each toolCategories as cat}
-      {@const count = toolCatalog.filter((t) => t.category === cat).length}
+    {#each categories as cat}
+      {@const count = allTools.filter((t) => t.category === cat).length}
       <button
         type="button"
         class={`px-3 py-1.5 rounded-full transition-all whitespace-nowrap ${
@@ -155,7 +163,7 @@
             </td>
             <td>
               <span class="text-[var(--ink)]">{t.description}</span>
-              <a class="tool-guide inline-block ml-2 text-xs text-[var(--link-color)] underline font-medium" href={`/tools/${t.id}`} aria-label={`Tips and examples for ${t.name}`}>Tips & examples</a>
+              <a class="tool-guide inline-block ml-2 text-xs text-[var(--link-color)] underline font-medium" href={guideUrl(t.id)} aria-label={`Tips and examples for ${t.name}`}>Tips & examples</a>
             </td>
             <td>
               <button
@@ -163,7 +171,7 @@
                 class={`tool-use ${selected === t.id ? 'bg-[var(--lime)] text-[#202613] border-[#a6c64d] font-bold shadow-sm' : ''}`}
                 onclick={() => handleSelect(t.id)}
               >
-                {selected === t.id ? 'Selected' : 'Use tool'}
+                {selected === t.id ? 'Selected' : t.category === 'Free utilities' ? 'Use free' : 'Use tool'}
               </button>
             </td>
           </tr>
@@ -206,7 +214,7 @@
           <div class="flex items-center justify-between gap-3 pt-1">
             <a
               class="text-xs text-[var(--link-color)] underline font-medium"
-              href={`/tools/${t.id}`}
+              href={guideUrl(t.id)}
               aria-label={`Tips and examples for ${t.name}`}
             >
               Tips & examples →
@@ -221,7 +229,7 @@
               }`}
               onclick={() => handleSelect(t.id)}
             >
-              {selected === t.id ? 'Selected' : 'Use tool'}
+              {selected === t.id ? 'Selected' : t.category === 'Free utilities' ? 'Use free' : 'Use tool'}
             </button>
           </div>
         </article>

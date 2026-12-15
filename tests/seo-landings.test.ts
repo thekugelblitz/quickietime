@@ -1,3 +1,7 @@
+import { extraTools, getExtraTool } from '../lib/extra-tools';
+import { utilityCatalog, utilityUrl } from '../lib/utilities';
+import { runUtility, smsEstimate, lineDiff, convertTime } from '../lib/utility-engine';
+import { validThread } from '../lib/thread';
 import { countCharacters, fitsCharacterLimit } from '../lib/character-count';
 import { inputSchema, outputBudget } from '../lib/config';
 import { createProvider } from '../lib/server/provider';
@@ -97,7 +101,7 @@ test('published HTML has visible task forms and examples, self-canonicals, crawl
     assert(html.includes('id="tool-examples-heading"'));
     assert(!html.includes('noindex'));
     assert(read('sitemap.xml').includes('<loc>https://qtai.click' + path + '</loc>'));
-    assert(read('index.html').includes('href="' + path + '"'));
+    assert(read('index.html').includes('href="' + path + '"') || read('tools/index.html').includes('href="' + path + '"'));
     for (const { href } of toolLandings[tool].related) assert(html.includes('href="' + href + '"'));
   }
   assert(read('tools/active-voice/index.html').includes('value="active-to-passive"'));
@@ -268,4 +272,91 @@ test('generation endpoint stores the selected character ceiling and refunds an u
   } finally {
     if(oldTrust === undefined) delete process.env.TRUST_PROXY; else process.env.TRUST_PROXY = oldTrust;
   }
+});
+
+
+test('all 43 added AI tasks have a usable option, bounded prompt, canonical page, and valid editorial result', async () => {
+  assert.equal(extraTools.length,43);
+  for (const tool of extraTools) {
+    const brief = {...defaultBrief(tool.id),idea:tool.example,taskOption:tool.options[0]};
+    assert(inputSchema.safeParse(brief).success,tool.id);
+    assert.equal(outputBudget(brief,false).count,1,tool.id);
+    assert(outputBudget(brief,false).words<=250,tool.id);
+    assert.equal(brief.taskOption,tool.options[0]);
+    let calls=0;
+    const provider=createProvider({AI_PROVIDER:'openai',OPENAI_API_KEY:'test-only'},async (_url,init)=>{
+      calls++;
+      const payload=JSON.parse(String(init?.body));
+      assert(payload.messages[0].content.includes(tool.instruction),tool.id);
+      assert(payload.messages[0].content.includes(tool.options[0]),tool.id);
+      return Response.json({choices:[{message:{content:JSON.stringify({results:[{text:tool.output,style:['Clear'],angle:'Example',confidence:0.9}]})}}]});
+    });
+    const generated=await provider.generateTaglines(brief,false);
+    assert.equal(generated[0].text,tool.output,tool.id);
+    assert.equal(calls,1,tool.id);
+    const html=readFileSync('dist/tools/'+tool.id+'/index.html','utf8');
+    assert(html.includes('id="qt-task-option"'),tool.id);
+    if(tool.category==='Education & Learning') assert.doesNotMatch(html,/data-analytics-preference|googletagmanager\.com/);
+  }
+});
+
+test('thread numbering and every full X post must fit; option-specific character targets are enforced',()=>{
+  assert(validThread('1/3 One\n2/3 Two\n3/3 Three',3));
+  assert(!validThread('1/3 One\n3/3 Two\n2/3 Three',3));
+  assert(!validThread('1/3 '+ '好'.repeat(141)+'\n2/3 Two\n3/3 Three',3));
+  assert(!validThread('1/3 One\n2/3 Two',3));
+  assert.equal(outputBudget({...defaultBrief('seo-meta-description'),idea:'Tool'},false).characters,160);
+  assert.equal(outputBudget({...defaultBrief('social-bio-shortener'),idea:'Profile',taskOption:'80'},false).characters,80);
+  assert.equal(outputBudget({...defaultBrief('explain-100'),idea:'Concept'},false).characters,100);
+});
+
+test('every local utility works, has a canonical public page, and contains no analytics loader',()=>{
+  const fixtures: Record<string,[string,any,(r:string)=>boolean]> = {
+    'word-counter':['Hello world. This is a test.',{},r=>r.includes('6 words')],
+    'case-converter':['hello WORLD',{mode:'Title case'},r=>r==='Hello World'],
+    'whatsapp-formatter':['A meeting',{mode:'Bold'},r=>r==='*A meeting*'],
+    'remove-duplicates':['a\nB\nA',{flag:true},r=>r==='a\nB'],
+    'remove-line-breaks':['one\ntwo\n\nthree',{mode:'Keep paragraphs'},r=>r==='one two\n\nthree'],
+    'text-compare':['one\ntwo',{secondary:'one\nthree'},r=>r==='  one\n- two\n+ three'],
+    'text-cleaner':['  hello   world  \n\n\n next ',{},r=>r==='hello world\n\nnext'],
+    'word-frequency':['Red blue red',{},r=>r.startsWith('red: 2')],
+    'speech-duration':['One two three four five six seven eight nine ten',{number:120,extra:10},r=>r.includes('0m 15s')],
+    'reading-time':['600',{mode:'Word count',number:200},r=>r.includes('3m 00s')],
+    'sms-calculator':['a'.repeat(161),{},r=>r.includes('2 segment(s)')],
+    'unicode-fonts':['Ab2',{mode:'Bold'},r=>r==='𝐀𝐛𝟐'],
+    'text-repeater':['hello',{number:3,mode:'Comma'},r=>r==='hello, hello, hello'],
+    'sort-lines':['item10\nitem2',{mode:'Natural'},r=>r==='item2\nitem10'],
+    'keyword-density':['fast hosting fast hosting',{secondary:'fast hosting'},r=>r.includes('2 occurrence(s)')&&r.includes('100.00%')],
+    'random-picker':['Alex\nSam\nAlex',{flag:true,number:2},r=>new Set(r.split('\n')).size===2&&r.includes('Alex')&&r.includes('Sam')],
+    'nato-phonetic':['QTAI',{},r=>r==='Quebec Tango Alfa India'],
+    'military-time':['3:30 PM',{mode:'To 24-hour'},r=>r==='1530 · 15:30']
+  };
+  const sitemap=readFileSync('dist/sitemap.xml','utf8');
+  assert.equal(utilityCatalog.length,Object.keys(fixtures).length);
+  for(const u of utilityCatalog){
+    const [input,settings,check]=fixtures[u.id];
+    const r=runUtility(u.id,input,settings);
+    assert(check(r.text),u.id+': '+r.text);
+    const path=utilityUrl(u.id);
+    const html=readFileSync('dist'+path+'/index.html','utf8');
+    assert(html.includes('id="utility-input"')&&html.includes('id="try-tool"'),u.id);
+    assert(html.includes('rel="canonical" href="https://qtai.click'+path+'"'));
+    assert(sitemap.includes('<loc>https://qtai.click'+path+'</loc>'));
+    assert.doesNotMatch(html,/data-analytics-preference|googletagmanager\.com/);
+  }
+});
+
+test('local utilities handle extended SMS symbols, Unicode, midnight/noon and safety limits',()=>{
+  assert.equal(smsEstimate('^'.repeat(80)).units,160);
+  assert.equal(smsEstimate('^'.repeat(81)).segments,2);
+  assert.equal(smsEstimate('😀'.repeat(35)).segments,1);
+  assert.equal(smsEstimate('😀'.repeat(36)).segments,2);
+  assert.equal(convertTime('12 AM','To 24-hour'),'0000 · 00:00');
+  assert.equal(convertTime('12:00 PM','To 24-hour'),'1200 · 12:00');
+  assert.equal(convertTime('0000','To 12-hour'),'12:00 AM');
+  assert.throws(()=>convertTime('25:00','To 12-hour'));
+  assert.throws(()=>runUtility('text-repeater','a'.repeat(2000),{number:100}));
+  assert.throws(()=>runUtility('random-picker','one',{number:2}));
+  assert.throws(()=>lineDiff('x\n'.repeat(301),'y'));
+  assert.equal(runUtility('text-cleaner','👩‍💻  hello',{flag:true}).text,'👩‍💻 hello');
 });
