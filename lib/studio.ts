@@ -104,7 +104,7 @@ export const starters: Record<Tool, { label: string; idea: string; context?: str
   ],
   'email-subjects': [
     { label: 'Summer sale', idea: 'Announcing our early summer sale with 30% off all productivity templates.' },
-    { label: 'Product launch', idea: 'Introducing QuickieTime 2.0 with 50 AI micro-tools.' },
+    { label: 'Product launch', idea: 'Introducing new QuickieTime tools for everyday tasks.' },
   ],
   analogies: [
     { label: 'Technical debt', idea: 'Explain technical debt to a non-technical CEO.' },

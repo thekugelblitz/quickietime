@@ -13,10 +13,9 @@
     ArrowRight,
     ExternalLink
   } from 'lucide-svelte';
-  import { toolCatalog } from '@/lib/config';
-  import { utilityCatalog, getUtility, utilityUrl } from '@/lib/utilities';
+  import { getUtility, utilityUrl } from '@/lib/utilities';
   import { isLandingTool } from '@/lib/tool-landings';
-  const allTools = [...toolCatalog,...utilityCatalog.map(t=>({...t,category:'Free utilities'}))];
+  import { allTools } from '@/lib/catalog';
 
   let {
     isOpen = $bindable(false),

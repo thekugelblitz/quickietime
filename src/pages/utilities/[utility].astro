@@ -4,12 +4,14 @@ import PublicShell from '@/src/components/PublicShell.astro';
 import UtilityTool from '@/src/components/UtilityTool.svelte';
 import { utilityCatalog, getUtility, utilityUrl } from '@/lib/utilities';
 import { breadcrumb } from '@/lib/page-seo';
+import { articles } from '@/lib/content';
 export function getStaticPaths() {
   return utilityCatalog.map(utility=>({params:{utility:utility.id},props:{utility}}));
 }
 const { utility } = Astro.props;
 const path = utilityUrl(utility.id);
 const links = utility.related.map(id=>getUtility(id)).filter(Boolean);
+const reading = articles.filter(article => article.tool === utility.id);
 ---
 <Layout title={utility.title} description={utility.description} path={path} schema={breadcrumb(utility.title,path,{title:'Free utilities',path:'/utilities'})} allowAnalytics={false}>
   <PublicShell />
@@ -29,6 +31,7 @@ const links = utility.related.map(id=>getUtility(id)).filter(Boolean);
       {utility.id==='whatsapp-formatter' && <p><a href="https://faq.whatsapp.com/539178204879377/">Read WhatsApp’s official formatting help.</a></p>}
       <p>These operations run in your own browser and are free to repeat. Copy or download the result to keep it.</p>
     </section>
+    {reading.length > 0 && <section><h2>Practical guides and examples</h2><ul>{reading.map(a=><li><a href={`/guides/${a.slug}`}>{a.title}</a></li>)}</ul></section>}
     <nav aria-label="Related utilities"><h2>Related utilities</h2><ul>{links.map(t=>t&&<li><a href={utilityUrl(t.id)}>{t.name}</a></li>)}</ul><a href="/utilities">Browse all free utilities</a> · <a href="/tools">Explore AI tools</a></nav>
   </main>
 </Layout>

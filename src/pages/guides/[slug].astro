@@ -4,6 +4,7 @@ import StudioCTA from '@/src/components/StudioCTA.astro';
 import { searchIntents } from '@/lib/search-intents';
 import type { Tool } from '@/lib/config';
 import { articles } from '@/lib/content';
+import { getUtility, utilityUrl } from '@/lib/utilities';
 import { siteUrl, jsonLd } from '@/lib/site';
 
 export function getStaticPaths() {
@@ -15,6 +16,9 @@ export function getStaticPaths() {
 
 const { article: a } = Astro.props;
 const { slug } = Astro.params;
+const utility = getUtility(a.tool);
+const toolPath = utility ? utilityUrl(utility.id) : '/tools/' + a.tool;
+const relatedToolIds: readonly string[] = utility?.related ?? searchIntents[a.tool as Tool]?.related ?? [];
 
 const articleSchema = jsonLd({
   '@context': 'https://schema.org',
@@ -36,6 +40,7 @@ const articleSchema = jsonLd({
   metaTitle={a.seoTitle ?? a.title}
   metaDescription={a.description}
   schema={articleSchema}
+  allowAnalytics={!utility && !a.category.toLowerCase().includes("practice")}
 >
   <div class="article-byline">By QuickieTime editorial · Practical product guidance</div>
   <div class="article-layout">
@@ -45,7 +50,7 @@ const articleSchema = jsonLd({
         <a href={`#step-${i}`}>{s.heading}</a>
       ))}
       <a href="#review-checklist">Review checklist</a>
-      <a href={`/tools/${a.tool}`}>About the matching tool →</a>
+      <a href={toolPath}>About the matching tool →</a>
     </aside>
     <article class="article-body">
       {a.sections.map((s, i) => (
@@ -57,7 +62,7 @@ const articleSchema = jsonLd({
           {s.example && (
             <div class="editorial-example">
               <span>EXAMPLE BRIEF OR WORDING</span>
-              <p>{s.example}</p>
+              <p style="white-space: pre-line">{s.example}</p>
             </div>
           )}
         </section>
@@ -70,6 +75,9 @@ const articleSchema = jsonLd({
           ))}
         </ul>
       </section>
+      {a.sources?.length > 0 && <section><h2>Further reading and references</h2>
+        <ul>{a.sources.map(source => <li><a href={source.href}>{source.title}</a></li>)}</ul>
+      </section>}
     </article>
   </div>
   <StudioCTA tool={a.tool} />
@@ -77,7 +85,7 @@ const articleSchema = jsonLd({
     <h2>Keep exploring</h2>
     <ul>
       {articles
-        .filter((x) => x.slug !== slug && (x.tool === a.tool || (searchIntents[a.tool as Tool]?.related as readonly string[] | undefined)?.includes(x.tool)))
+        .filter((x) => x.slug !== slug && (x.tool === a.tool || relatedToolIds.includes(x.tool)))
         .slice(0, 3)
         .map((x) => (
           <li>

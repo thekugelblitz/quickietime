@@ -1,0 +1,102 @@
+import type { Article } from './content';
+
+// Original worked examples that solve the task behind each tool search.
+export const utilityGuides: Article[] = [
+  {
+    slug: 'write-a-tweet-within-280-characters',
+    title: 'How to write a tweet within 280 characters',
+    description: 'Write a concise X post, understand weighted character counting, shorten a draft and decide when to split it into a thread.',
+    tool: 'tweet-writer', category: 'Social media',
+    intro: 'A useful short post has a point, a detail that makes it credible and, if needed, a next step. The standard X post budget is 280 weighted characters. Cutting filler first leaves room for the facts people actually need.',
+    sections: [
+      { heading: 'Put the important detail first', body: ['Start with what happened, who it affects and why the reader should care. For a schedule change, the new date and time matter more than a greeting or a long explanation.'], example: 'Before: We are very excited to inform everyone that our next community meetup will now be taking place this coming Friday at 6 PM instead of Thursday.\nAfter: Our community meetup moves to Friday at 6 PM. Same venue.' },
+      { heading: 'Count the way X counts', body: ['Ordinary Latin letters generally count as one, while many emoji and East Asian characters have a weight of two. A recognized URL is counted using a fixed 23-character weight. The visible letters, browser string length and X weighted length can therefore differ.', 'Use the Tweet Writer counter on the complete post, including spaces, links, mentions and tags. Check the final draft in X before publishing.'] },
+      { heading: 'Choose between shortening and a thread', body: ['If the post is just slightly over the target, remove repeated ideas or replace a wordy phrase. For a longer explanation, outline one useful idea per post and turn that outline into a thread. QuickieTime’s thread generator supports three, four or five numbered posts and checks each post separately.'], example: '1/3 What changed? Our workshop moves to Friday.\n2/3 Why? The venue needed an extra day.\n3/3 What to do? Keep your original ticket.' },
+    ],
+    checklist: ['Important fact appears early.', 'Every link and hashtag is counted.', 'Dates and promises match the brief.', 'Final draft fits the selected weighted character limit.'],
+    sources: [{title:'X post types and limits',href:'https://help.x.com/en/using-x/types-of-posts'},{title:'Twitter text counting library',href:'https://github.com/twitter/twitter-text'}],
+  },
+  {
+    slug: 'shorten-text-to-a-character-limit',
+    title: 'How to shorten text to a character limit',
+    description: 'Fit a bio, field, caption or message into a custom character limit while preserving the important facts, with before-and-after examples.',
+    tool: 'shorten-text', category: 'Writing and editing',
+    intro: 'A strict character limit is a space problem and a meaning problem. Cut repeated information and unnecessary words before removing facts. The right short version still makes sense to someone who never read the longer one.',
+    sections: [
+      { heading: 'Identify the limit and what must survive', body: ['Find the destination limit, including whether spaces count. For a 60-character label, you may need only the feature and action; a short customer update may still need an exact date, amount or condition.'], example: 'Source: Your account will continue to have access until the end of your billing period on 30 June.\nShort draft: Access continues until 30 June.' },
+      { heading: 'Remove filler before cutting facts', body: ['Replace phrases like “in order to” with “to” and “at this point in time” with “now.” Remove greetings or repeated context when the surrounding interface already explains them. Do not replace a precise condition with an unsupported promise.'] },
+      { heading: 'Choose a custom target and verify the result', body: ['In the Text Shortener, enter the source, set the desired character count, and generate a short alternative. Use the counter to verify your edits. Ordinary character counting differs from some platform-specific rules; for X, use the dedicated Tweet Writer. If a required fact cannot fit, shorten other wording or choose a larger limit.'] },
+    ],
+    checklist: ['Target fits the actual field.', 'Names, dates and numbers remain correct.', 'No incomplete sentence or ambiguous abbreviation.', 'Final pasted version is counted.'],
+  },
+  {
+    slug: 'direct-and-indirect-speech-examples',
+    title: 'Direct and indirect speech: rules and examples',
+    description: 'Practice reported speech with original sentence examples, tense changes, pronoun choices and time references. Check your own conversion.',
+    tool: 'direct-indirect-speech', category: 'English practice',
+    intro: 'Direct speech repeats what a speaker says. Indirect speech reports the meaning in another sentence. The skill is keeping the speaker, timing and intended meaning clear when the sentence changes form.',
+    sections: [
+      { heading: 'Change the sentence around the speaker', body: ['Remove the quotation marks and use a reporting verb such as said or told. Choose pronouns from the perspective of the person reporting. “I” does not always become “he” or “she”; decide who the original speaker was.'], example: 'Direct: Noor said, “I am painting a picture.”\nIndirect: Noor said that she was painting a picture.' },
+      { heading: 'Choose tense and time references carefully', body: ['When reporting a past conversation, it is common to move present tense verbs into past forms. A fact that remains true can keep its present tense. Time words such as today or tomorrow may need to change if the report happens on a different day.'], example: 'On Monday: Leo said, “I will bring the book tomorrow.”\nReporting later: Leo said that he would bring the book the next day.' },
+      { heading: 'Try it yourself, then check', body: ['Convert this sentence first: “I finished my drawing yesterday,” said Sam. One possible answer when reporting later is: Sam said that they had finished their drawing the previous day. In a different reporting context, other tense or time choices may be valid.', 'Use the Direct and Indirect Speech Converter after your own attempt. Compare the converted sentence with yours and explain each change. Ask a teacher if the exercise requires a particular grammar convention.'] },
+    ],
+    checklist: ['Identify the original speaker.', 'Check tense and time reference.', 'Preserve the message.', 'Explain the pronoun choices.'],
+    sources: [{title:'British Council: reported speech statements',href:'https://learnenglish.britishcouncil.org/free-resources/grammar/b1-b2/reported-speech-statements'}],
+  },
+  {
+    slug: 'make-similar-questions-for-practice',
+    title: 'How to make similar questions for practice',
+    description: 'Turn one example into three new practice questions that test the same skill, with a worked maths example and answer-checking method.',
+    tool: 'similar-questions', category: 'English and maths practice',
+    intro: 'A similar question should test the same underlying skill using different details. This is useful for revision because it reveals whether you can apply the method, rather than just remember the previous answer.',
+    sections: [
+      { heading: 'Find the skill behind the example', body: ['Take the question “A pen costs ₹12. What do four pens cost?” The skill is multiplying the price of one item by the quantity. Do not turn it into a percentage or multi-step question unless you deliberately want a harder exercise.'], example: 'Method: 12 × 4 = 48. Answer: ₹48.' },
+      { heading: 'Vary the details and difficulty', body: ['Change the numbers, objects or context, keeping the same operation. You can ask for an easier, same-level or harder question set. Keep the original source short and do not include student names or private school information.'], example: '1. A ruler costs ₹15. What do six rulers cost?\n2. A notebook costs ₹28. What do three notebooks cost?\n3. A marker costs ₹19. What do five markers cost?' },
+      { heading: 'Solve before looking at the key', body: ['Write your working for each example, then compare with the answer key: ₹90, ₹84 and ₹95. Use QuickieTime’s Similar Question Generator for three more questions, and verify each generated solution yourself. For language exercises, identify the grammar rule before comparing the suggested answers.'] },
+    ],
+    checklist: ['Same learning objective.', 'New values or wording.', 'Appropriate difficulty.', 'Every answer independently checked.'],
+  },
+  {
+    slug: 'sms-character-limit-and-segments',
+    title: 'SMS character limits and message segments explained',
+    seoTitle: 'SMS character limits and segment counts',
+    description: 'Understand GSM-7 and Unicode SMS limits, estimate message segments and see how curly quotes or emoji affect a text message.',
+    tool: 'sms-calculator', category: 'Text utilities',
+    intro: 'A message that looks short can take more than one SMS segment. The encoding matters as much as the length: an ordinary Latin message and one with an emoji may have different capacities. Estimate the segments before sending.',
+    sections: [
+      { heading: 'Check the encoding first', body: ['With standard GSM-7 encoding, one SMS can hold 160 septets. Some symbols, including curly braces, take two septets. If the text uses characters outside that alphabet, the applicable Unicode encoding generally has room for 70 two-byte code units in one segment; some emoji need more than one code unit.'], example: 'Try “Meet at 6.” and “Meet at 6 🙂” in the SMS calculator. Compare their encoding and remaining capacity.' },
+      { heading: 'Account for concatenated messages', body: ['A longer message is split into segments with a header used for reassembly. Typical capacity per segment becomes 153 GSM-7 septets or 67 Unicode code units. A plain message of 161 basic GSM letters therefore needs two segments. Some providers and sender types use different rules.'] },
+      { heading: 'Revise and estimate again', body: ['Paste the entire text, including any required links or opt-out language, into the browser-local calculator. Replace accidental smart punctuation if appropriate; keep the exact wording a recipient needs. Run the calculator again after editing, then confirm actual billing rules with your messaging provider.'] },
+    ],
+    checklist: ['Full final text is included.', 'Encoding and segment count checked.', 'Necessary information preserved.', 'Provider-specific rules confirmed.'],
+    sources: [{title:'Twilio: SMS character and segment limits',href:'https://www.twilio.com/docs/glossary/what-sms-character-limit'}],
+  },
+  {
+    slug: 'write-a-meta-description-for-seo',
+    title: 'How to write a useful SEO meta description',
+    description: 'Learn how to write a specific meta description for a tool, article or product page, with examples and a practical 160-character budget.',
+    tool: 'seo-meta-description', category: 'SEO and content',
+    intro: 'A meta description helps explain what a page offers to a potential visitor. Google can use it for a search snippet, but may select different on-page text instead. Write a description that makes the actual page easy to recognize.',
+    sections: [
+      { heading: 'Describe what the searcher will find', body: ['Name the task or topic, include an actual benefit and add one useful detail from the page. A tool page should tell people what it does; an article page should explain the question it answers. Avoid claims about rankings or features you cannot support.'], example: 'Vague: Best amazing free productivity tool for everyone.\nSpecific: Count words, characters and sentences as you type, with a browser-based reading time estimate.' },
+      { heading: 'Treat 160 characters as an editing target', body: ['Google has no universal character cutoff for the meta description tag. How much text appears can vary with the query and screen. A concise budget helps keep the description readable, but the real aim is accurate information that fits the page.'] },
+      { heading: 'Review one description per page', body: ['Give the generator the real page topic, features and page type. Edit its output so the description matches the content users can actually see. Check the page title, headings and snippet as a group; track queries and clicks in Search Console over time.'] },
+    ],
+    checklist: ['Specific to this page.', 'Matches visible content.', 'No unsupported claims or repeated keywords.', 'Readable within the chosen budget.'],
+    sources: [{title:'Google Search Central: control search snippets',href:'https://developers.google.com/search/docs/appearance/snippet'}],
+  },
+  {
+    slug: 'count-words-in-a-paragraph',
+    title: 'How to count words, characters and reading time',
+    seoTitle: 'Count words, characters and reading time',
+    description: 'Check paragraph word counts, understand character counts with or without spaces and use reading-time estimates without uploading text.',
+    tool: 'word-counter', category: 'Text utilities',
+    intro: 'Different writing tasks measure length in different ways. An essay may have a word limit, a form may have a character limit and an article may display estimated reading time. Start by choosing the measure the destination actually requires.',
+    sections: [
+      { heading: 'Know the difference between a word and a character', body: ['The sentence “We write clear notes.” has four words and 21 characters including spaces and punctuation. Excluding spaces leaves 18 characters. Word counting may differ on hyphenated words, contractions and languages without spaces, so use the receiving editor’s rules for a formal submission.'], example: 'We write clear notes. → 4 words; 21 characters including spaces; 18 excluding spaces.' },
+      { heading: 'Count the exact text you plan to submit', body: ['Paste the relevant paragraphs into the Word and Character Counter. Check whether the instructions include headings, references or quotations. If you edit the draft, count it again. The utility processes the text in the browser and does not need an AI request.'] },
+      { heading: 'Use time estimates to plan, not as a stopwatch', body: ['Reading and speaking take different amounts of time. Reading speed changes with complexity and familiarity; speech includes pauses and delivery. Use the reading-time or speech-duration utility to estimate the appropriate format. Rehearse aloud if you have a strict presentation slot.'] },
+    ],
+    checklist: ['Relevant text only.', 'Correct measurement selected.', 'Destination-specific rules checked.', 'Recounted after editing.'],
+  },
+];

@@ -360,3 +360,58 @@ test('local utilities handle extended SMS symbols, Unicode, midnight/noon and sa
   assert.throws(()=>lineDiff('x\n'.repeat(301),'y'));
   assert.equal(runUtility('text-cleaner','👩‍💻  hello',{flag:true}).text,'👩‍💻 hello');
 });
+
+test('studio and public catalog expose the same live tool count without legacy counts', async () => {
+  const { allTools, allToolCategories } = await import('../lib/catalog');
+  assert.equal(allTools.length, toolCatalog.length + utilityCatalog.length);
+  assert.equal(new Set(allTools.map(t => t.id)).size, allTools.length);
+  assert.equal(allTools.filter(t => t.category === 'Free utilities').length, utilityCatalog.length);
+  assert(allToolCategories.includes('Free utilities'));
+  const homepage = readFileSync('dist/index.html', 'utf8');
+  assert.match(homepage, new RegExp(`Browse all ${allTools.length} tools`));
+  assert.match(homepage, new RegExp(`${allTools.length} TOOLS · ${toolCatalog.length} AI`));
+  assert.doesNotMatch(homepage, /All 50 Tools|50 SPECIALIZED AI MICRO-TOOLS|>50 Tools</);
+});
+
+test('all editorial guides are discoverable, useful and link to the correct AI or local tool', async () => {
+  const { articles } = await import('../lib/content');
+  const { getUtility } = await import('../lib/utilities');
+  const read = (path: string) => readFileSync('dist' + path, 'utf8');
+  const sitemap = read('/sitemap.xml');
+  const guidesIndex = read('/guides/index.html');
+  const summary = read('/llms.txt');
+  const full = read('/llms-full.txt');
+  for (const article of articles) {
+    const path = '/guides/' + article.slug;
+    const u = getUtility(article.tool);
+    const toolPath = u ? utilityUrl(u.id) : '/tools/' + article.tool;
+    const html = read(path + '/index.html');
+    assert(html.includes('href="' + toolPath + '"'), path);
+    assert(read(toolPath + '/index.html').includes('href="' + path + '"'), path);
+    assert(guidesIndex.includes('href="' + path + '"'), path);
+    assert(sitemap.includes('<loc>https://qtai.click' + path + '</loc>'), path);
+    assert(summary.includes('https://qtai.click' + path), path);
+    assert(full.includes('Source: https://qtai.click' + path), path);
+    assert(html.includes('id="review-checklist"'), path);
+    if (u) {
+      assert(html.includes('href="' + toolPath + '#try-tool"'), path);
+      assert.doesNotMatch(html, /googletagmanager\.com/);
+    }
+    for (const source of article.sources ?? []) {
+      assert(html.includes('href="' + source.href + '"'), path);
+      assert(full.includes(source.href), path);
+    }
+  }
+  for (const tool of toolCatalog) {
+    const url = 'https://qtai.click/tools/' + tool.id;
+    assert(summary.includes(url), url);
+    assert(full.includes('Source: ' + url), url);
+  }
+  for (const utility of utilityCatalog) {
+    const url = 'https://qtai.click' + utilityUrl(utility.id);
+    assert(summary.includes(url), url);
+    assert(full.includes('Source: ' + url), url);
+  }
+  assert(summary.includes('https://qtai.click/llms-full.txt'));
+  assert(read('/robots.txt').includes('Sitemap: https://qtai.click/sitemap.xml'));
+});

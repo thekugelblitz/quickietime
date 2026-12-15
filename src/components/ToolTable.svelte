@@ -1,9 +1,9 @@
 <script lang="ts">
-  import { toolCatalog, toolCategories, type Tool } from '@/lib/config';
-  import { utilityCatalog, getUtility, utilityUrl } from '@/lib/utilities';
+  import type { Tool } from '@/lib/config';
+  import { getUtility, utilityUrl } from '@/lib/utilities';
   import { isLandingTool } from '@/lib/tool-landings';
-  const allTools = [...toolCatalog,...utilityCatalog.map(t=>({...t,category:'Free utilities'}))];
-  const categories = [...toolCategories,'Free utilities'];
+  import { allTools, allToolCategories } from '@/lib/catalog';
+  const categories = allToolCategories;
   function guideUrl(id:string){const u=getUtility(id);return u?utilityUrl(u.id):'/tools/'+id;}
   import { Search, Sparkles, ChevronDown, ChevronUp } from 'lucide-svelte';
 

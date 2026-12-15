@@ -28,7 +28,6 @@
     type Result,
     type Tool,
     toolCatalog,
-    toolCategories,
     defaultBrief,
     characterTarget,
     isCharacterTool,
@@ -38,6 +37,8 @@
   import { starters, readDrafts, nextDraft, draftSchema } from '@/lib/studio';
   import { api, local, persist, stash } from '@/lib/client';
   import { copyText } from '@/lib/clipboard';
+  import { allTools, allToolCategories } from '@/lib/catalog';
+  import { utilityCatalog, getUtility, utilityUrl } from '@/lib/utilities';
 
   type Usage = {
     authenticated: boolean;
@@ -83,7 +84,7 @@
   const currentToolMeta = $derived(toolCatalog.find((t) => t.id === brief.tool) || toolCatalog[0]);
 
   const filteredCatalog = $derived(
-    toolCatalog.filter((t) => {
+    allTools.filter((t) => {
       const matchCat = selectedCategory === 'All' || t.category === selectedCategory;
       const q = catalogQuery.trim().toLowerCase();
       const matchQuery =
@@ -359,7 +360,7 @@
 <div class="studio-intro">
   <div>
     <span class="intro-kicker">
-      <Zap size={14} class="tiny-zap" /> 50 SPECIALIZED AI MICRO-TOOLS
+      <Zap size={14} class="tiny-zap" /> {allTools.length} TOOLS · {toolCatalog.length} AI & {utilityCatalog.length} FREE UTILITIES
     </span>
     <h1>Small effort. <span>Better words.</span></h1>
     <p class="intro-description">
@@ -445,15 +446,15 @@
       {/if}
     </div>
 
-    <!-- Browse All 50 Tools Button -->
+    <!-- Browse the shared tool catalog -->
     <button
       type="button"
       class="flex items-center gap-2 py-2.5 px-4 rounded-xl text-sm font-bold text-white bg-white/10 hover:bg-white/20 transition-all border border-white/15 flex-none"
       onclick={() => (catalogOpen = true)}
     >
       <Search size={15} />
-      <span>All 50 Tools</span>
-      <span class="px-2 py-0.5 rounded-full bg-[var(--lime)] text-[#202613] text-xs font-black">50</span>
+      <span>All tools</span>
+      <span class="px-2 py-0.5 rounded-full bg-[var(--lime)] text-[#202613] text-xs font-black">{allTools.length}</span>
     </button>
   </div>
 
@@ -464,7 +465,7 @@
       type="button"
       class="w-full p-3 rounded-2xl bg-[var(--tool-nav-bg)] text-left flex items-center justify-between gap-3 shadow-lg border border-[var(--tool-nav-border)] active:scale-[0.99] transition-all"
       onclick={() => (catalogOpen = true)}
-      aria-label={`Browse all ${toolCatalog.length} AI tools`}
+      aria-label={`Browse all ${allTools.length} tools`}
     >
       <div class="flex items-center gap-3 min-w-0">
         <div class="w-10 h-10 rounded-xl bg-[var(--lime)] text-[#202613] flex items-center justify-center flex-none font-bold shadow-sm">
@@ -499,7 +500,7 @@
 
       <!-- Action Pill -->
       <div class="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[var(--lime)] text-[#202613] text-xs font-extrabold flex-none shadow-sm">
-        <span>50 Tools</span>
+        <span>{allTools.length} tools</span>
         <ChevronDown size={14} />
       </div>
     </button>
@@ -527,7 +528,7 @@
         onclick={() => (catalogOpen = true)}
       >
         <Search size={12} />
-        <span>All 50...</span>
+        <span>All tools</span>
       </button>
     </div>
   </div>
@@ -623,7 +624,7 @@
   </section>
 </div>
 
-<!-- All 50 Tools Modal -->
+<!-- Tool directory modal -->
 {#if catalogOpen}
   <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-3 sm:p-4" onclick={() => (catalogOpen = false)}>
     <div
@@ -635,10 +636,10 @@
         <div>
           <div class="flex items-center gap-2">
             <Sparkles size={18} class="text-[var(--primary)]" />
-            <h2 class="text-lg sm:text-xl font-extrabold tracking-tight">AI Micro-Tool Directory</h2>
-            <span class="px-2 py-0.5 rounded-full bg-[var(--lime)] text-[#253114] text-xs font-black">{toolCatalog.length} AI tools</span>
+            <h2 class="text-lg sm:text-xl font-extrabold tracking-tight">Tool directory</h2>
+            <span class="px-2 py-0.5 rounded-full bg-[var(--lime)] text-[#253114] text-xs font-black">{allTools.length} tools</span>
           </div>
-          <p class="text-xs text-[var(--subtle)] mt-0.5">Every tool runs on 1 credit or unlimited with BYOK. Select any tool to switch instantly.</p>
+          <p class="text-xs text-[var(--subtle)] mt-0.5">{toolCatalog.length} AI tools use one credit per generation (or BYOK). {utilityCatalog.length} free utilities run in your browser without credits.</p>
         </div>
         <button type="button" class="icon-button p-2" onclick={() => (catalogOpen = false)} aria-label="Close dialog">
           <X size={20} />
@@ -651,7 +652,7 @@
           <Search size={18} class="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--subtle)]" />
           <input
             type="search"
-            placeholder={`Search ${toolCatalog.length} AI tools (e.g. regex, recipe, sql, bio)...`}
+            placeholder={`Search ${allTools.length} tools (e.g. rewrite, tweet, counter)...`}
             class="w-full pl-10 pr-14 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--page)] text-sm text-[var(--ink)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]"
             bind:value={catalogQuery}
           />
@@ -677,10 +678,10 @@
             }`}
             onclick={() => (selectedCategory = 'All')}
           >
-            All ({toolCatalog.length})
+            All ({allTools.length})
           </button>
-          {#each toolCategories as cat}
-            {@const count = toolCatalog.filter((t) => t.category === cat).length}
+          {#each allToolCategories as cat}
+            {@const count = allTools.filter((t) => t.category === cat).length}
             <button
               type="button"
               class={`px-3 py-1.5 rounded-full transition-all whitespace-nowrap ${
@@ -713,8 +714,13 @@
                   : 'border-[var(--border)] bg-[var(--page)] hover:border-[var(--primary)] hover:bg-[var(--muted)]/50'
               }`}
               onclick={() => {
-                selectTool(t.id);
+                const utility = getUtility(t.id);
                 catalogOpen = false;
+                if (utility) {
+                  window.location.href = utilityUrl(utility.id) + "#try-tool";
+                  return;
+                }
+                selectTool(t.id as Tool);
                 toast.success(`Switched to ${t.name}`);
               }}
             >
@@ -737,7 +743,7 @@
                   {t.example}
                 </span>
                 <span class={`font-bold shrink-0 ml-2 ${brief.tool === t.id ? 'text-[var(--primary)]' : 'text-[var(--subtle)] group-hover:text-[var(--ink)]'}`}>
-                  {brief.tool === t.id ? '✓ Selected' : 'Use tool →'}
+                  {brief.tool === t.id ? '✓ Selected' : t.category === 'Free utilities' ? 'Open free tool →' : 'Use tool →'}
                 </span>
               </div>
             </button>
