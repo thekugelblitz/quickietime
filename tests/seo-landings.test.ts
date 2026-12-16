@@ -415,3 +415,18 @@ test('all editorial guides are discoverable, useful and link to the correct AI o
   assert(summary.includes('https://qtai.click/llms-full.txt'));
   assert(read('/robots.txt').includes('Sitemap: https://qtai.click/sitemap.xml'));
 });
+
+test('plain-text sitemap lists the same unique canonical URLs as XML', () => {
+  const xml = readFileSync('dist/sitemap.xml', 'utf8');
+  const plain = readFileSync('dist/sitemap.txt', 'utf8');
+  const xmlUrls = Array.from(xml.matchAll(/<loc>([^<]+)<\/loc>/g), ([, url]) => url);
+  const textUrls = plain.trimEnd().split('\n');
+
+  assert.equal(plain, textUrls.join('\n') + '\n');
+  assert.deepEqual(textUrls, xmlUrls);
+  assert.equal(new Set(textUrls).size, textUrls.length);
+  for (const url of textUrls) {
+    assert.equal(new URL(url).origin, 'https://qtai.click');
+    assert.doesNotMatch(url, /[\s?#]/);
+  }
+});

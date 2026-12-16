@@ -118,7 +118,7 @@ For an ambiguous Razorpay create-link timeout, check the reference ID in the pro
 - Issue a test refund at the provider, record it locally, and confirm credit adjustment.
 - Redeploy; verify accounts, saved work, settings, orders and balances survive.
 - Check both mobile and desktop, including the FAQ, glass navigation and examples carousel.
-- Verify `/sitemap.xml`, `/robots.txt`, `/llms.txt` and `/llms-full.txt` use qtai.click; `/bhai`, `/checkout`, `/billing`, `/account`, `/dashboard` and APIs are excluded from indexing.
+- Verify `/sitemap.xml`, `/sitemap.txt`, `/robots.txt`, `/llms.txt` and `/llms-full.txt` use qtai.click; `/bhai`, `/checkout`, `/billing`, `/account`, `/dashboard` and APIs are excluded from indexing.
 
 ## Persistence and backup
 
@@ -141,7 +141,7 @@ Restore while the app is stopped. Preserve the old directory, restore the snapsh
 
 The release contains 32 public content pages, six task-specific tool pages, six detailed writing guides, four use cases, ten carousel examples and product/policy pages. Public pages use semantic HTML, unique descriptions, canonicals, internal links and appropriate structured data. Private data is never added to sitemap or llms files. The llms documents are supplemental discovery aids, not a guarantee that a crawler will use them.
 
-Verify qtai.click in Google Search Console and Bing Webmaster Tools and submit `https://qtai.click/sitemap.xml`. Check robots/CDN rules and inspect representative URLs. Link useful guides from real relevant channels. Track actual search queries and improve pages that users find useful. Traffic, rankings and AI citations are not guaranteed.
+Verify qtai.click in Google Search Console and Bing Webmaster Tools and submit `https://qtai.click/sitemap.xml`. If Search Console cannot read the XML even though the live fetch succeeds, submit `https://qtai.click/sitemap.txt` as an alternative. Both list the same canonical URLs. Check robots/CDN rules and inspect representative URLs. Link useful guides from real relevant channels. Track actual search queries and improve pages that users find useful. Traffic, rankings and AI citations are not guaranteed.
 
 ## Validation boundary
 

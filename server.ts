@@ -192,7 +192,7 @@ main.all('*', (c) => {
   }
 
   // Special text / xml routes with runtime SITE_URL support
-  if (['/sitemap.xml', '/robots.txt', '/llms.txt', '/llms-full.txt'].includes(cleanPath)) {
+  if (['/sitemap.xml', '/sitemap.txt', '/robots.txt', '/llms.txt', '/llms-full.txt'].includes(cleanPath)) {
     const filePath = join(clientDir, cleanPath.slice(1));
     if (existsSync(filePath)) {
       let content = readFileSync(filePath, 'utf-8');
